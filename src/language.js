@@ -151,6 +151,17 @@ const praise = words(
 const setback =
   /\b(?:broken|broke|crashed|crashes|crashing|failed|fails|failing|worse|nothing works|(?:doesn't|does not|won't|isn't|is not|not) work(?:s|ing)?|another (?:error|bug|crash|failure|conflict|merge conflict|problem|issue))\b/;
 
+// A number after "by" can be an operand, a change in a quantity, or a time.
+// Use the local clause so a later "submit by 5" can still be a deadline.
+function isQuantity(c) {
+  if (c.before !== "by" || !/^\d+$/.test(c.k)) return false;
+  if (/^\s*(?:[ap]\.?m\b|:\d\d\b|o['’]clock)/.test(c.ahead)) return false;
+  const left = c.recent.slice(0, -1).join(" ");
+  if (/\b(?:due|submit|finish|ship|deliver|send|deadline)\b/.test(left)) return false;
+  return /\b(?:divid(?:e|ed|ing)|multipl(?:y|ied|ying)|increas(?:e|ed)|decreas(?:e|ed)|reduce|shift|scale|up|down|step|count|increment|decrement|modulo)\b/.test(left) ||
+    /\b\d+$/.test(left) || /^\s*(?:%|percent\b|degrees?\b|points?\b|pixels?\b)/.test(c.ahead);
+}
+
 function signed(n) {
   return (n > 0 ? "+" : "") + n;
 }
@@ -196,6 +207,8 @@ const rules = [
       return [0, 0, 0, 0, 0, "Describes an absent feeling"];
   },
   function topicMention(c) {
+    if (c.before === "word" && /\b(?:what|define|translate|spell|explain|quote|meaning|synonym|pronounce)\b/.test(c.sentence.keys.join(" ")))
+      return [0, 0, 0, 0, 0, "Word being discussed"];
     const topics = ["anger", "frustration", "urgency", "disappointment", "excitement", "sadness", "happiness", "emotion", "emotions"];
     if (
       (topics.includes(c.k) || c.k === "love" || c.k === "hate") &&
@@ -222,19 +235,29 @@ const rules = [
       return [7, 0, 0, 0, 0.81, "Anticipation"];
   },
   function timePressure(c) {
+    // "Right now" can date a feeling without asking for a fast response.
+    if (c.k === "now" && c.before === "right" &&
+        (/\bwhat time is it right$/.test(c.recent.join(" ")) ||
+         (dictionary.get(c.recent.at(-2))?.cues.some((v, i) => i !== 2 && v > 0) &&
+          !c.recent.some((w) => ["need", "want", "get", "send", "make"].includes(w)))))
+      return [0, 0, 0, 0, 0, "Describes the present"];
     if (
-      /\b(?:right now|right away|this instant|at once|asap|as possible|running out of time|out of time|short on time|due (?:today|tonight|now|soon)|deadline (?:today|tonight))$/.test(c.context) &&
+      /\b(?:right now|right away|this instant|at once|asap|(?:soon|fast|quickly|early) as possible|running out of time|out of time|short on time|due (?:today|tonight|now|soon)|deadline (?:today|tonight))$/.test(c.context) &&
       !c.flip
     )
       return [0, 0, 0, 0.93, 0, "Time pressure can be neutral in sentiment"];
   },
   function shortWindow(c) {
+    if (/^(?:minutes|seconds|hours)$/.test(c.k) &&
+        /\bhow many (?:minutes|seconds|hours) (?:are |is |there |fit )*in\b/.test(c.sentence.keys.join(" ")))
+      return [0, 0, 0, 0, 0, "Time conversion"];
     if (/\b(?:minutes|seconds|hours)$/.test(c.k) && (/\b(?:in|only|have|got|within|due)\b/.test(c.context) || c.after === "left"))
       return [0, 0, 0, c.k === "hours" ? 0.56 : 0.86, 0, "Short time window"];
   },
   function deadline(c) {
+    if (isQuantity(c)) return [0, 0, 0, 0, 0, "A quantity in the question"];
     if (
-      ((c.before === "by" || c.before === "before") && /^(?:[0-9]{1,2}|tonight|tomorrow|noon|midnight)$/.test(c.k)) ||
+      ((c.before === "by" || c.before === "before") && /^(?:[0-9]{1,2}(?:am|pm)?|tonight|tomorrow|noon|midnight)$/.test(c.k)) ||
       (/\b(?:due|deadline|submit|need|finish|asap)\b/.test(c.context) && ["tonight", "today", "tomorrow"].includes(c.k))
     )
       return [0, 0, 0, 0.67, 0, "Deadline"];
@@ -248,12 +271,19 @@ const rules = [
       return [0, 0, 0, 0.78, 0, "Immediate request"];
   },
   function unmetExpectation(c) {
-    if (/\b(?:let (?:me |us )?down|letdown|fell short|expected (?:better|more)|(?:not|isn't|wasn't) what (?:i|we) (?:wanted|expected|asked|hoped)|gave up|waste of time)$/.test(c.context))
+    // A comparative after a past expectation describes a shortfall, unless
+    // the speaker goes on to confirm they got what they had hoped for.
+    const shortfall = !c.flip &&
+      /\b(?:expected|(?:was|were) expecting) (?:(?:something|a lot|much|far|a little|a bit) )?(?:better|more)$/.test(c.context) &&
+      !/^[, ]*and (?:i|we) (?:got|did|have)\b/.test(c.ahead);
+    if (shortfall || /\b(?:let (?:me |us )?down|letdown|fell short|(?:not|isn't|wasn't) what (?:i|we) (?:wanted|expected|asked|hoped)|gave up|waste of time)$/.test(c.context))
       return [-7, 0.15, 0.84, 0, 0, "Unmet expectation"];
   },
   function pastExpectation(c) {
     // "I was hoping this would work", "I thought it would be faster". The outcome
     // is usually still to come in the sentence, so this is only moderate evidence.
+    if (/^[^.!?]{0,40}\band (?:i am|we are|it is|it does|it did|we did|i did)\s*(?:[.!?]|$)/.test(c.ahead))
+      return;
     const subject = String.raw`(?:that\s+)?(?:this|it|the|my|our|they|he|she|i|we)\b[^.!?]{0,30}\b`;
     const hoped =
       (c.k === "hoped" || c.k === "hoping") &&
@@ -263,19 +293,24 @@ const rules = [
     if (hoped || thought || wanted) return [-2, 0.05, 0.45, 0, 0, "Past expectation, possibly unmet"];
   },
   function repeatedProblem(c) {
+    if (/\bhow many times$/.test(c.context) &&
+        !/^\s+(?:(?:do|will|would) (?:i|we) (?:have|need)|(?:have|did|must|should) (?:i|we) (?:already )?(?:told|asked|ask|tell|repeat)|do i keep)\b/.test(c.ahead))
+      return [0, 0, 0, 0, 0, "Asking for a count"];
     if (/\b(?:fed up|sick of|tired of|over and over|how many times|third time|fourth time|every single time|keeps failing|keep failing|keeps crashing|makes no sense|make no sense|doesn't make sense|no idea why|made it worse|makes it worse|made things worse)$/.test(c.context))
       return [-7, 0.83, 0.18, 0, 0, "Repeated or worsening problem"];
   },
   function personalSetback(c) {
     // "I failed the exam", "My team lost the final": a loss, not a broken tool.
     if (
-      ["failed", "fail", "lost", "lose"].includes(c.k) &&
+      ["failed", "fail", "lost", "lose"].includes(c.k) && !c.flip &&
       c.recent.slice(-2).some((w) => ["i", "we", "team", "they", "i've", "we've", "you"].includes(w)) &&
       /^\s+(?:the |my |our |an? )?(?:exam|test|class|course|interview|game|match|hackathon|competition|tournament|final|midterm|quiz|race|election)\b/.test(c.ahead)
     )
       return [-6, 0.2, 0.75, 0, 0, "Personal setback"];
   },
   function outage(c) {
+    if (c.k === "down" && c.after === "by")
+      return [0, 0, 0, 0, 0, "Change in a quantity"];
     if (c.k === "down" && ["is", "are", "was", "went", "goes", "been", "gone"].includes(c.before))
       return [-4, 0.3, 0, 0.6, 0, "Service outage"];
   },
@@ -291,6 +326,9 @@ const rules = [
       return [-5, 0.42, 0.45, 0, 0, "Says something is incorrect"];
   },
   function negatedAction(c) {
+    if (c.flip && /^(?:fix|run|open|load|solve|compile|respond|change|help)$/.test(c.k) &&
+        /^(?:(?:please |you |i )?(?:don't|do not|never)(?: (?:need|want|have|you|to|ever|please|just|try)){0,4}|no need to)$/.test(c.recent.join(" ")))
+      return [0, 0, 0, 0, 0, "A request to skip an action"];
     if (
       c.flip &&
       ["work", "works", "working", "help", "fix", "fixed", "run", "load", "open", "understand", "compile", "pass", "solve", "solved", "respond", "listen", "happen", "correct"].includes(c.k)
@@ -353,7 +391,6 @@ function language(text) {
     const sep = text.slice(prev?.end || 0, t.start),
       end = text.slice(t.end, next?.start ?? text.length);
     const newSentence = /[.!?;\n]/.test(sep);
-    const before = recent.at(-1) || "";
     const pivot = isPivot(k, prev?.key || "", after);
     if (/[.!?;,:\n]/u.test(sep) || pivot || k === "and") {
       recent = [];
@@ -361,6 +398,7 @@ function language(text) {
       conceding = false;
       expecting = false;
     }
+    const before = recent.at(-1) || "";
     if (newSentence) {
       focus = 1;
       sawContrast = false;

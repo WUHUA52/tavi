@@ -159,4 +159,39 @@ assert.equal(tidyTranscript("[BLANK_AUDIO]"), "");
   // Only praise inside the expectation is affected; the realized outcome keeps its sign.
   assert.ok(score("I thought it would be hard, but it was easy!", "easy") > 0);
 }
+// Student and developer instructions can contain numbers or negation without pressure.
+for (const text of [
+  "Divide 24 by 3.",
+  "Can you divide 10 by 2 for me?",
+  "The temperature is down by 3 degrees.",
+  "How many seconds are in five minutes?",
+  "How many times does the loop run?",
+  "What does the word frustrated mean?",
+  "Please do not open that file.",
+  "Don't run the code.",
+  "I don't need you to fix this.",
+  "What time is it right now?",
+  "I didn't fail my exam.",
+]) {
+  assert.equal(analyze(text).winner, "Neutral", text);
+}
+for (const text of [
+  "I need it fixed right now.",
+  "I have to submit assignment 4 by 5.",
+  "This is due by 5pm.",
+  "I have five minutes left.",
+  "Send this as soon as possible.",
+]) assert.equal(analyze(text).winner, "Urgency", text);
+assert.equal(analyze("Be as thorough as possible.").percentages[2], 0);
+assert.equal(analyze("I'm happy right now.").percentages[2], 0);
+assert.equal(analyze("I'm happy right now.").winner, "Excitement");
+assert.equal(analyze("I'm not happy right now.").winner, "Disappointment");
+assert.equal(analyze("How many times do I have to ask?").winner, "Frustration");
+assert.equal(analyze("The app is down.").winner, "Urgency");
+assert.equal(analyze("I failed my exam.").winner, "Disappointment");
+assert.equal(analyze("I expected something better from you.").winner, "Disappointment");
+assert.equal(analyze("I was expecting a lot better.").winner, "Disappointment");
+assert.equal(analyze("I thought I would be happy and I am.").winner, "Excitement");
+assert.ok(analyze("I expected something better and I got it.").points > 0);
+assert.equal(analyze("My code won't run.").winner, "Frustration");
 console.log("Language, contextual phrases, gain invariance, token and range checks passed.");

@@ -29,6 +29,7 @@
 <article id="breakdown" class="card">
 <div class="row"><h2>Message breakdown</h2><button class="link" id="why">How it works</button></div>
 <p class="micro" id="source"></p>
+<p class="micro">Each bar estimates signal strength. The scores can overlap.</p>
 <div id="scores"></div>
 <div class="row"><div class="micro">Select a bar to see its cues.</div><button id="correct" class="link">Correct tone</button></div>
 <div id="fixes" hidden></div>
@@ -43,7 +44,7 @@
 </div>
 <article id="adapt" class="card">
 <div class="row"><h2>Adapted prompt</h2><span class="lab" id="strategy"></span></div><p id="augmented"></p>
-<div class="row"><p class="micro">Paste it into the assistant you use. Nothing is sent from here.</p><button class="link" id="copy">Copy prompt</button></div>
+<div class="row"><p class="micro">Copying puts this text on your device’s clipboard.</p><button class="link" id="copy">Copy prompt</button></div>
 <div id="sampleResponse" hidden><h3>Scripted reply preview</h3><p id="reply"></p></div>
 </article>
 </section>
@@ -59,10 +60,10 @@
 <h3>What you said</h3><p>Whisper tiny.en transcribes speech on this device after each take. Always check the transcript. Fast speech, accents, technical terms and background noise can change what it hears. English is the only supported language here.</p>
 <p>Each recognized word gets −10 to +10 based on an English word list and context rules. Modifiers such as “not” can score zero while changing a nearby word. Unrecognized words default to zero. In a sentence with “but”, the words before it count half. Problem words in a plain question, such as “errors” in “How do I handle errors?”, are treated as topics.</p>
 <h3>How it sounded</h3><p>Choose Calibrate voice to include changes in your pitch, rhythm and voice quality. Volume alone gets no vote. The mic still uses sound level to tell when you start and stop. Record in the same room at the same distance.</p>
-<h3>What a strength means</h3><p>Each bar shows how much evidence for one signal the message contains, from None through Weak and Moderate to Strong. A request can be urgent and excited at the same time, because the four signals are independent. Open a bar to see its score out of 100 and the words behind it. These are experimental indicators, not probabilities or measurements of your feelings.</p>
+<h3>What the percentages mean</h3><p>Each bar runs from 0% to 100% independently. You can sound excited and urgent at the same time, so the scores can add up to more than 100%. Select a bar to see the words and any voice contribution behind it. Even a 100% score only means the signal reached the top of the scale. Tavi can still be wrong.</p>
 <p>Related phrases add evidence. A calibrated voice can add up to 22 points per bar. Sarcasm, quotations, transcription errors and context can fool the model. Correct tone sets the response style for this take and teaches a voice example for the session if calibrated. The original scores stay visible.</p>
 <h3>Privacy</h3><p>Use your own voice. The mic turns off before recognition starts. Audio is processed in memory, then discarded. The current message, baseline and optional corrections stay in memory until you reset or close this tab. No sign-in, tracker, upload, app history or cloud fallback. Browser permissions, extensions and operating system features are outside Tavi’s control.</p>
-<p>Adaptation changes the prompt locally. No message is sent to an assistant. Sample replies are scripted.</p>
+<p>Adaptation changes the prompt locally. No message is sent to an assistant. Sample replies are scripted. If you select Copy prompt, the system clipboard may keep the text after you reset Tavi.</p>
 <details><summary>Models, data and licenses</summary><pre><!--NOTICES--></pre></details>
 </dialog>
 <!--BUNDLE-->
