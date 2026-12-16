@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' data: blob:; style-src 'unsafe-inline'; worker-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Tavi · Voice lab</title>
+<!--CSS-->
+</head><body>
+<header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14v5M9 9v14M15 4v24M21 10v12M27 13v6"/></svg>Tavi <span class="version">0.2</span></div><div class="tools"><span class="local"><i></i>On device</span><button id="hide" class="soft">Hide scores</button><button class="round soft" id="settings" aria-label="Settings and privacy"><svg viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg></button></div></header>
+<main>
+<section id="intro">
+<div id="stage"><div class="ring"></div><div id="orb"></div></div>
+<div class="col">
+<div aria-live="polite" aria-atomic="true"><div id="flag" class="lab">English · Offline</div>
+<h1 id="title">Say what’s on your mind</h1>
+<p id="sub">Record a prompt to see how each word shapes the overall tone.</p></div>
+<div id="meter" hidden></div>
+<div class="actions"><button class="primary" id="record"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6"/></svg><span id="label">Record prompt</span></button><button id="cancel" class="soft" hidden>Cancel</button><button id="write" class="soft">Type instead</button></div>
+<div id="hint" role="status"></div>
+</div></section>
+<div id="error" hidden role="alert"></div>
+<div id="start">
+<div class="samples">
+<div class="lab">Try a sample</div>
+<div id="samples"></div></div>
+<div id="legend"></div></div>
+<section id="results" hidden>
+<div id="columns">
+<article id="breakdown" class="card">
+<div class="row"><h2>Message breakdown</h2><button class="link" id="why">How it works</button></div>
+<p class="micro" id="source"></p>
+<div id="scores"></div>
+<div class="row"><div class="micro">Select a bar to see its cues.</div><button id="correct" class="link">Correct tone</button></div>
+<div id="fixes" hidden></div>
+</article>
+<article class="card" id="wordsCard">
+<div class="row"><h2 id="wordTitle">Word scores</h2><button id="edit" class="link">Edit transcript</button></div>
+<div id="transcript" dir="auto"></div>
+<div id="wordView"><div class="row scale"><span>−10 Negative</span><span>0 Neutral</span><span>+10 Positive</span></div>
+<div id="words"></div><div id="explain" class="micro" aria-live="polite"></div>
+<div class="row" id="net"><span>Overall sentiment</span><strong id="polarity"></strong></div></div>
+</article>
+</div>
+<article id="adapt" class="card">
+<div class="row"><h2>Adapted prompt</h2><span class="lab" id="strategy"></span></div><p id="augmented"></p>
+<div id="sampleResponse" hidden><h3>Scripted reply preview</h3><p id="reply"></p></div>
+</article>
+</section>
+<div class="foot" id="controls"><button id="baseline" class="link">Calibrate voice</button><span>·</span><button class="link" id="about">How it works</button><span id="divider" hidden>·</span><button class="link" id="clear" hidden>Reset session</button></div>
+</main>
+<dialog id="editor"><div class="row"><h2 id="editorTitle">Type a prompt</h2><button class="close round soft" aria-label="Close editor">✕</button></div>
+<textarea id="draft" placeholder="Enter a message in English…" aria-label="Your message" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" maxlength="4000" data-gramm="false"></textarea>
+<p class="micro" id="editHelp">Changes are analyzed on this device.</p><div class="row end"><button class="primary" id="apply">Analyze message</button></div></dialog>
+<dialog id="info"><div class="row"><h2>Voice lab</h2><button class="close round soft" aria-label="Close settings">✕</button></div>
+<label>Stop after a 1.4 second pause <input type="checkbox" autocomplete="off" id="auto" checked></label>
+<label>Show the adapted prompt <input type="checkbox" autocomplete="off" id="preview" checked></label>
+<label>Use calibrated voice cues <input type="checkbox" autocomplete="off" id="blend" checked></label>
+<h3>What you said</h3><p>Whisper tiny.en transcribes speech on this device after each take. Always check the transcript. Fast speech, accents, technical terms and background noise can change what it hears. English is the only supported language here.</p>
+<p>Each recognized word gets −10 to +10 based on an English word list and context rules. Modifiers such as “not” can score zero while changing the next word. Unrecognized words default to zero. Overall sentiment averages nonzero word scores, giving the second half of a contrast a little more weight.</p>
+<h3>How it sounded</h3><p>Choose Calibrate voice to include changes in your pitch, rhythm and voice quality. Volume alone gets no vote. The mic still uses sound level to tell when you start and stop. Record in the same room at the same distance.</p>
+<h3>What a percentage means</h3><p>Each bar estimates the strength of one signal from 0 to 100%. A request can be urgent and excited at the same time. These four percentages are independent, so they can add up to more than 100. They are experimental indicators, not probabilities or measurements of your feelings.</p>
+<p>Related phrases add evidence. A calibrated voice can add up to 22 points per bar. Sarcasm, quotations, transcription errors and context can fool the model. Correct tone sets the response style for this take and teaches a voice example for the session if calibrated. The original scores stay visible.</p>
+<h3>Privacy</h3><p>Use your own voice. The mic turns off before recognition starts. Audio is processed in memory, then discarded. The current message, baseline and optional corrections stay in memory until you reset or close this tab. No sign-in, tracker, upload, app history or cloud fallback. Browser permissions, extensions and operating system features are outside Tavi’s control.</p>
+<p>Adaptation changes the prompt locally. No message is sent to an assistant. Sample replies are scripted.</p>
+<details><summary>Models, data and licenses</summary><pre><!--NOTICES--></pre></details>
+</dialog>
+<!--BUNDLE-->
+</body></html>
