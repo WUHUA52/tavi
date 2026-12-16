@@ -143,4 +143,20 @@ assert.equal(tidyTranscript("[BLANK_AUDIO]"), "");
   const typed = analyze("It is not working");
   assert.equal(doubtful(typed.tokens), undefined);
 }
+// Word scores follow context: the brief's reference sentences.
+{
+  const score = (text, word) => analyze(text).tokens.find((t) => t.key === word).score;
+  assert.ok(score("I'm happy.", "happy") >= 5);
+  assert.ok(score("I'm not happy.", "happy") < 0);
+  assert.ok(score("I thought I would be happy.", "happy") < 0);
+  assert.equal(analyze("I thought I would be happy.").winner, "Disappointment");
+  const mixed = analyze("I'm happy for you, but disappointed in myself.");
+  assert.ok(score("I'm happy for you, but disappointed in myself.", "happy") > 0);
+  assert.equal(mixed.winner, "Disappointment");
+  assert.ok(mixed.percentages[3] >= 20, "excitement should remain visible: " + mixed.percentages);
+  assert.ok(score("Great, another thing that doesn't work.", "great") < 0);
+  assert.equal(analyze("Great, another thing that doesn't work.").winner, "Frustration");
+  // Only praise inside the expectation is affected; the realized outcome keeps its sign.
+  assert.ok(score("I thought it would be hard, but it was easy!", "easy") > 0);
+}
 console.log("Language, contextual phrases, gain invariance, token and range checks passed.");

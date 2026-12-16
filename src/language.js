@@ -343,7 +343,8 @@ function language(text) {
     focus = 1,
     priorCue = false,
     sawContrast = false,
-    conceding = false;
+    conceding = false,
+    expecting = false;
   for (const [i, t] of tokens.entries()) {
     const k = t.key,
       prev = tokens[i - 1],
@@ -358,6 +359,7 @@ function language(text) {
       recent = [];
       priorCue = false;
       conceding = false;
+      expecting = false;
     }
     if (newSentence) {
       focus = 1;
@@ -437,6 +439,14 @@ function language(text) {
       value = -value * 0.72;
       why += " · negation";
     }
+    // "I thought I would be happy": praise inside an unmet expectation describes what did
+    // not happen, so it reads as mild disappointment rather than a positive feeling.
+    if (expecting && value > 0) {
+      cues = [0, 0.45 * clamp(value / 6), 0, 0];
+      value = -Math.max(1, Math.round(value / 3));
+      why += " · expected, not realized";
+    }
+    if (why === "Past expectation, possibly unmet") expecting = true;
     if (intensity !== 1 && (value || cues.some(Boolean))) why += intensity > 1 ? " · stronger emphasis" : " · softened";
     t.score = clamp(Math.round(value * intensity), -10, 10) || 0;
     t.why = why;

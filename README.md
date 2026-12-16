@@ -36,7 +36,7 @@ node tests/language.test.cjs
 node tests/evaluate.cjs dev --failures
 ```
 
-`tests/evaluate.cjs` scores the rules against hand-labeled prompts in `tests/eval`. Read `tests/eval/README.md` before changing rules. GitHub Actions runs the build, both test suites and the browser test on every pull request.
+`tests/evaluate.cjs` scores the rules against hand-labeled prompts in `tests/eval`. Read `tests/eval/README.md` before changing rules. On the held-out test set, written to include unfamiliar wording, negation, sarcasm and mixed feelings, the rules pick the intended response style for 46% of prompts (95% interval 39–53%), against 12 of 15 plainly worded ones. Unfamiliar vocabulary is the largest gap. GitHub Actions runs the build, both test suites and the browser test on every pull request.
 
 The first build retrieves the pinned single-threaded WebAssembly package, quantized Whisper tiny.en model and VADER text file. It verifies SHA-256 before use. The build uses only the Python standard library. After the three assets are available in .assets the build can run offline. Distributable files appear in dist: Tavi.html and Tavi.zip with both launchers. No recordings or weights are committed.
 
