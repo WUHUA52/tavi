@@ -50,6 +50,16 @@ def exercise(engine, path, sentence, expected):
         assert page.inner_text("#title") == expected, page.inner_text("#title")
         assert page.locator(".signal").count() == 4
         assert page.locator(".token").count() >= 6
+        assert page.evaluate("""last.result.tokens.every(t => Number.isInteger(t.score) &&
+          t.score >= -10 && t.score <= 10) && last.result.tokens.some(t => Number.isFinite(t.confidence))""")
+        # Each visible percentage and accessible name must match its independent score.
+        values = page.evaluate("last.result.percentages")
+        assert max(values) > 0
+        if expected == "Frustration":
+            assert sum(values) > 100
+        for bar, value in zip(page.locator(".evidence").all(), values):
+            assert bar.locator("strong").inner_text().endswith(f"{value}%")
+            assert f"{value}%" in bar.get_attribute("aria-label")
         if expected == "Excitement":
             assert "calibrated" in page.inner_text("#source")
         page.locator(".evidence").first.click()
@@ -62,10 +72,23 @@ def exercise(engine, path, sentence, expected):
         assert "happy" in page.inner_text("#explain")
         page.click("#hide")
         assert page.locator("#wordView").is_hidden()
+        assert page.locator("#breakdown").is_hidden()
         page.click("#hide")
+        before = page.evaluate("last.result.percentages")
         page.click("#correct")
         page.locator("#fixes button").first.click()
         assert page.inner_text("#title") == "Frustration"
+        if expected == "Excitement":
+            # Feedback can teach the next take, never retroactively boost this one.
+            page.click("#settings")
+            page.uncheck("#blend")
+            page.check("#blend")
+            page.keyboard.press("Escape")
+            assert page.inner_text("#title") == "Frustration"
+            assert page.evaluate("last.result.percentages") == before
+            page.click("#correct")
+            page.locator("#fixes button").nth(1).click()
+            assert page.evaluate("Array.from(taught.keys())") == ["Disappointment"]
         page.click("#clear")
         assert page.evaluate("""!last&&!ref&&!capture&&!job&&!taught.size&&
           !localStorage.length&&!sessionStorage.length&&!document.querySelector('#draft').value&&
@@ -73,6 +96,11 @@ def exercise(engine, path, sentence, expected):
         page.set_viewport_size({"width":390,"height":840})
         page.click("#samples button:nth-child(3)")
         assert page.evaluate("document.body.scrollWidth <= 390")
+        page.click("#write")
+        page.fill("#draft", "I feel frustrated and disappointed.")
+        page.click("#apply")
+        assert page.inner_text("#title") == "Mixed signals"
+        assert page.locator(".signal strong").count() == 4
         page.click("#write")
         page.fill("#draft", "No rush, this is not bad.")
         page.click("#apply")
