@@ -1,0 +1,27 @@
+AlbEmo: an emotional speech corpus for Albanian
+Copyright (c) 2026 the AlbEmo authors, University of Tirana and University of
+Victoria.
+
+This work, including the audio recordings, the metadata, the perceptual-test
+responses, the analysis scripts, and the browser tools, is licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+You are free to share and adapt the material for any purpose, including
+commercially, provided you give appropriate credit, link to the license, and
+indicate if changes were made.
+
+Full licence text:  https://creativecommons.org/licenses/by/4.0/legalcode
+Human-readable summary: https://creativecommons.org/licenses/by/4.0/
+
+Attribution
+-----------
+When using this corpus, please cite the archived deposit (see README.md) and
+retain this notice.
+
+Note on the recordings
+----------------------
+The recordings are of identifiable human voices, released with the written
+informed consent of every speaker, who agreed specifically to public release
+under CC BY 4.0. Users are asked to respect that basis: do not use the material
+in ways that would misrepresent the speakers, and do not attempt to re-identify
+them.

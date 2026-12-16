@@ -1,0 +1,27 @@
+Tavi 0.2  |  Components and changes
+Speech transcription runs OpenAI Whisper tiny.en, GGML Q5_1 conversion by Georgi Gerganov.
+https://github.com/openai/whisper
+https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-tiny.en-q5_1.bin
+Runtime is the single-threaded WebAssembly build of whisper.cpp shipped by
+@fugood/node-whisper-wasm 1.2.0-rc.3. Tavi supplies its own memory-only worker.
+The build replaces import.meta.url and removes the ES module export for local file compatibility.
+https://github.com/mybigday/whisper.node
+https://github.com/ggml-org/whisper.cpp
+Word scores use a filtered, reformatted and rescaled subset of VADER with original context rules.
+C. J. Hutto & Eric Gilbert (2014), VADER, ICWSM.
+https://github.com/cjhutto/vaderSentiment
+
+Acoustic model coefficients were fitted in the original Tavi prototype from two CC BY 4.0 datasets.
+License https://creativecommons.org/licenses/by/4.0/
+AlbEmo v1.0, Emiranda Loka, Ilma Lili, Alda Kika, Ana Ktona, Linda Mëniku and Alex Thomo (2026).
+https://doi.org/10.5281/zenodo.21638085
+Changes include extracting acoustic features from 240 takes from 10 speakers, fitting a classifier
+and using the acted anger, happiness and sadness categories as loose proxies for frustration,
+excitement and disappointment. Neutral provided the reference.
+Multilingual speech dataset with urgency tone annotation (2026), Simone Pinna, Francesca
+Maridina Malloci, Mirko Marras, Diego Reforgiato Recupero, Daniele Riboni and Giuseppe Scarpi.
+https://doi.org/10.5281/zenodo.19183481
+Changes include mixing to mono, resampling when needed and fitting a second classifier to
+200 clean urgent and non-urgent recordings. English samples were synthetic.
+Tavi 0.2 removes absolute level differences from the classifier inputs and limits the voice contribution.
+No training recordings are included. No endorsement is implied.
