@@ -1,0 +1,13 @@
+.assets/
+dist/
+*.wav
+*.mp3
+*.ogg
+*.webm
+*.raw
+*.bin
+*.log
+.env*
+node_modules/
+__pycache__/
+.DS_Store
