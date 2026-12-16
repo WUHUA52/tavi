@@ -85,4 +85,20 @@ assert.equal(analyze("That's not what we asked for.").winner, "Disappointment");
 assert.ok(analyze("The answer isn't right").points < 0);
 assert.equal(analyze("I'm disappointed with the lack of urgency").percentages[2], 0);
 assert.equal(analyze("I need it fixed right now").winner, "Urgency");
+// Negating a mild word is weak evidence, not a confident disappointment label.
+for (const text of ["I'm not sure", "Not fine"])
+  assert.equal(analyze(text).winner, "Neutral", text);
+assert.equal(analyze("I'm not happy").winner, "Disappointment");
+// Pronoun-style negators reverse nearby cues like "not" does.
+assert.equal(analyze("Nothing works").winner, "Frustration");
+assert.equal(analyze("Nobody can help").winner, "Frustration");
+assert.ok(analyze("Nothing is wrong").points > 0);
+assert.equal(analyze("Nothing is better than this").winner, "Excitement");
+// "again" alone is not a setback; polite retries are not sarcasm.
+for (const text of [
+  "Great, let's try it again!",
+  "Perfect, thanks! Can you run it again?",
+])
+  assert.notEqual(analyze(text).winner, "Frustration", text);
+assert.equal(analyze("Oh great, another bug.").winner, "Frustration");
 console.log("Language, contextual phrases, gain invariance, token and range checks passed.");

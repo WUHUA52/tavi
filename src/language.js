@@ -106,7 +106,7 @@ group("thanks thank grateful", 4, 0, 0, 0, 0.12);
 group("fine sure", 1);
 group("fix correct", 0);
 const invert = new Set(
-  "no not never neither hardly without cannot can't couldn't doesn't don't didn't hasn't haven't hadn't won't wouldn't shouldn't isn't wasn't aren't weren't ain't".split(
+  "no not never neither nor nothing nobody none nowhere hardly without cannot can't couldn't doesn't don't didn't hasn't haven't hadn't won't wouldn't shouldn't isn't wasn't aren't weren't ain't".split(
     " ",
   ),
 );
@@ -190,6 +190,8 @@ function language(text) {
         ? "VADER word rating"
         : "No polarity cue found";
     let flip = recent.slice(-3).filter((w) => invert.has(w)).length % 2 === 1;
+    // "Nothing is better" is praise, not a negated comparison.
+    if (k === "better" && recent.slice(-3).includes("nothing")) flip = false;
     let intensity = recent
       .slice(-2)
       .reduce((p, w) => p * (boost.get(w) || 1), 1);
@@ -355,7 +357,7 @@ function language(text) {
     if (
       ["good", "nice", "great", "awesome", "perfect", "amazing"].includes(k) &&
       /[,!.]/.test(end) &&
-      /\b(?:broken|crashed|failed|worse|another error|again)\b/i.test(
+      /\b(?:broken|broke|crashed|crashes|failed|fails|failing|worse|another (?:error|bug|crash|failure))\b/i.test(
         text.slice(t.end, t.end + 42),
       )
     ) {
@@ -364,7 +366,8 @@ function language(text) {
     if (before === k && (value || cues.some(Boolean))) intensity *= 1.16;
     if (/!/.test(end) && value) intensity *= 1.08;
     if (flip && (value || cues.some(Boolean))) {
-      if (value > 0) cues = [0.15, 0.57, 0, 0];
+      // A negated mild word ("not sure") is weaker evidence than "not happy".
+      if (value > 0) cues = [0.15, 0.57, 0, 0].map((c) => c * clamp(value / 6));
       else cues = [0, 0, 0, 0];
       value = -value * 0.72;
       why += " · negation";

@@ -4,7 +4,6 @@ const colors = {
   Urgency: ["#ffe699", "#ffae1d", "#e44c00", "#ffc267"],
   Excitement: ["#89ffda", "#13d598", "#007069", "#6debc7"],
   Neutral: ["#6be1fa", "#6f82fe", "#4334af", "#a3b6ff"],
-  Unclear: ["#e2ebf8", "#a3aec9", "#495574", "#c2c9d5"],
 };
 const guides = {
   Frustration: [
@@ -38,4 +37,3 @@ const guides = {
     "Subtract 6 from each side of 3x + 6 = 18. That leaves 3x = 12. Divide both sides by 3 to get x = 4.",
   ],
 };
-guides.Unclear = guides.Neutral;

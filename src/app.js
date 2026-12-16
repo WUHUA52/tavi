@@ -401,8 +401,14 @@ $("baseline").onclick = () => begin(true);
 $("cancel").onclick = cancel;
 $("preview").onchange = render;
 $("blend").onchange = () => {
-  if (last)
-    message(last.text, last.cur, last.kind, last.uncertain, last.sample);
+  if (!last) return;
+  const chosen = last.chosen;
+  message(last.text, last.cur, last.kind, last.uncertain, last.sample);
+  // Toggling voice cues re-scores the same take; keep the user's tone correction.
+  if (chosen) {
+    last.chosen = chosen;
+    render();
+  }
 };
 for (const id of ["about", "why", "settings"])
   $(id).onclick = () => $("info").showModal();
