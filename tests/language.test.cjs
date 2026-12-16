@@ -1,0 +1,74 @@
+const fs = require("node:fs"),
+  vm = require("node:vm"),
+  assert = require("node:assert/strict");
+const load = (x) => fs.readFileSync(x, "utf8");
+const { analyze, voiceEvidence, channels } = vm.runInNewContext(
+  ["dist/lexicon.js", "src/acoustics.js", "src/language.js"]
+    .map(load)
+    .join("\n") + "\n;({analyze,voiceEvidence,channels})",
+);
+const cases = [
+  ["I am so frustrated, this is broken again. Fix it right now!", 0],
+  ["I was really hoping for better. You let me down.", 1],
+  ["Please send this immediately.", 2],
+  ["I am thrilled and excited to see it working!", 3],
+  ["I'm not angry, I'm excited!", 3],
+  ["It won't work. I am so annoyed.", 0],
+  ["I expected better.", 1],
+  ["I have five minutes left.", 2],
+  ["Wow this is amazing!", 3],
+  ["This is bad", 1],
+];
+for (const [s, ch] of cases) {
+  const result = analyze(s, null);
+  assert.equal(result.winner, channels[ch], s + ": " + result.percentages);
+  assert.ok(result.tokens.every((t) => t.score >= -10 && t.score <= 10));
+  assert.ok(result.percentages.every((v) => v >= 0 && v <= 100));
+}
+const marks = (s) => analyze(s, null).tokens.map((t) => t.score);
+for (const x of ["not good", "not very good", "not great"])
+  assert.ok(marks(x).at(-1) < 0);
+for (const x of ["not bad", "not terrible"]) assert.ok(marks(x).at(-1) > 0);
+for (const x of [
+  "no rush",
+  "not urgent",
+  "no problem",
+  "Please explain this code",
+  "kill the process",
+  "I am not upset",
+])
+  assert.equal(analyze(x).winner, "Neutral", x);
+assert.equal(analyze("I'm really, really happy, happy!").tokens.length, 5);
+assert.equal(analyze("I’m here at 5:30, now.").tokens.length, 6);
+assert.ok(marks("very good")[1] > marks("good")[0]);
+assert.ok(
+  analyze("I am frustrated but this is urgent").percentages.filter(
+    (v) => v >= 75,
+  ).length === 2,
+);
+const base = { vec: [10, -22, 5, 8, -12, 0.85, 0.7, 4, -2], sec: 2, clip: 0 };
+const withLevel = (db) =>
+  voiceEvidence(
+    { ...base, vec: base.vec.map((v, i) => (i === 1 ? db : v)) },
+    base,
+    new Map(),
+  );
+assert.deepEqual(
+  analyze("I love it", withLevel(-39)).percentages,
+  analyze("I love it", withLevel(-12)).percentages,
+);
+assert.notDeepEqual(
+  analyze("I love it", withLevel(-22)).percentages,
+  analyze("I hate it", withLevel(-22)).percentages,
+);
+assert.equal(analyze("constructor __proto__ toString").tokens.length, 3);
+console.log("Language, gain invariance, token and range checks passed.");
+assert.equal(analyze("We have to submit it by 5").winner, "Urgency");
+assert.equal(analyze("Today is Monday").winner, "Neutral");
+assert.equal(analyze("Define frustration").winner, "Neutral");
+assert.equal(analyze("Great, it crashed again.").winner, "Frustration");
+assert.equal(
+  analyze("I am not only excited but thrilled").winner,
+  "Excitement",
+);
+assert.equal(analyze("This looks like a file.").points, 0);
