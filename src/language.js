@@ -232,11 +232,18 @@ function language(text) {
         ].includes(before))
     ) {
       set(0, 0, 0, 0, 0, "Comparison or request");
-    } else if (
-      (k === "no" && after === "longer") ||
-      (k === "only" && before === "not")
-    ) {
+    } else if (k === "only" && before === "not") {
       set(0, 0, 0, 0, 0, "Context word");
+    } else if (
+      /\b(?:lack of|without any|not a sense of) (?:urgency|excitement|frustration|disappointment)$/.test(context)
+    ) {
+      set(0, 0, 0, 0, 0, "Describes an absent feeling");
+    } else if (
+      ["fixed", "solved", "resolved", "improved", "corrected"].includes(k) &&
+      /\b(?:need|needs|want|wants|please get|can you get|could you get|has to be|have to be)\b/.test(context) &&
+      !/\b(?:already|finally|just|now|has been|was)\b/.test(context)
+    ) {
+      set(0, 0, 0, 0, 0, "A requested outcome, still pending");
     } else if (
       /\b(?:no rush|take your time|not (?:that |very )?urgent|no hurry|no urgency|no pressure|no need to hurry|no problem|no worries|no issues|no errors|no error|not only)$/.test(
         context,
@@ -288,7 +295,7 @@ function language(text) {
     ) {
       set(0, 0, 0, 0.78, 0, "Immediate request");
     } else if (
-      /\b(?:let (?:me|us) down|fell short|expected better|not what i (?:wanted|expected|asked|hoped)|gave up|waste of time)$/.test(
+      /\b(?:let (?:me|us) down|fell short|expected better|(?:not|isn't|wasn't) what (?:i|we) (?:wanted|expected|asked|hoped)|gave up|waste of time)$/.test(
         context,
       )
     ) {
@@ -307,6 +314,8 @@ function language(text) {
         ))
     ) {
       set(-3, 0.55, 0.17, 0, 0, "Problem is recurring");
+    } else if (k === "right" && flip && after !== "now" && after !== "away") {
+      set(-5, 0.42, 0.45, 0, 0, "Says something is incorrect");
     } else if (
       [
         "work",
