@@ -194,4 +194,90 @@ assert.equal(analyze("I was expecting a lot better.").winner, "Disappointment");
 assert.equal(analyze("I thought I would be happy and I am.").winner, "Excitement");
 assert.ok(analyze("I expected something better and I got it.").points > 0);
 assert.equal(analyze("My code won't run.").winner, "Frustration");
+// The same spelling can have different roles, even within one transcript.
+{
+  const word = (text, key) => analyze(text).tokens.find((t) => t.key === key);
+  for (const [text, reason] of [
+    ["like do you even understand stand", /filler/i],
+    ["LIKE, do you even understand?", /filler/i],
+    ["Can you like explain this?", /filler/i],
+    ["I like don't get it.", /filler/i],
+    ["I’m like so frustrated.", /filler/i],
+    ["I was like, “why?”", /reported speech/i],
+    ["She was like wow!", /reaction/i],
+    ["I’m like, do you understand?", /reported speech/i],
+    ["This is kind of like that.", /similarity/i],
+    ["I’d like to ask a question.", /request/i],
+    ["Would you like some tea?", /offer/i],
+    ["Do you even like tea?", /preference/i],
+    ["It took like five minutes.", /approximate/i],
+    ["Wait like 20 seconds.", /approximate/i],
+    ["Try tools like Git.", /example/i],
+    ["I feel like it's broken.", /impression/i],
+    ["Like I said, it's broken.", /compares/i],
+    ["Make it like this.", /compares/i],
+    ["It works like a charm.", /compares/i],
+  ]) {
+    const t = word(text, "like");
+    assert.equal(t.score, 0, text);
+    assert.ok(t.cues.every(v => v === 0), text);
+    assert.match(t.why, reason, text);
+  }
+  for (const text of ["I like you", "I kinda like you", "I like when you explain", "I just like this", "I like two of them", "I really like it"])
+    assert.ok(word(text, "like").score > 0, text);
+  for (const text of ["I don’t like you", "I do not like this", "I wouldn't like that"])
+    assert.ok(word(text, "like").score < 0, text);
+  const text = "Like, I like tools like this. I, like, don't like that.";
+  const repeated = analyze(text).tokens.filter(t => t.key === "like");
+  assert.equal(repeated.map(t => Math.sign(t.score)).join(), "0,1,0,0,-1");
+  for (const t of repeated) assert.equal(text.slice(t.start, t.end), t.word);
+  assert.equal(analyze("like do you even understand stand").percentages.join(), "0,0,0,0");
+  assert.equal(analyze("Like, do you even like it?").percentages[3], 0);
+  assert.equal(analyze("The result looks nothing like what I requested").winner, "Disappointment");
+  assert.ok(word("There's nothing like a good book.", "good").score > 0);
+
+  // Lead-ins should not hide a technical question or break a modifier.
+  for (const [spoken, plain] of [
+    ["Well, actually, how do I handle errors", "How do I handle errors"],
+    ["You know, I mean, can you explain failed tests", "Can you explain failed tests"],
+    ["Like don't run that", "Don't run that"],
+    ["Uh, like, why does it keep failing?", "Why does it keep failing?"],
+    ["I'm not, like, happy.", "I'm not happy."],
+    ["I really, like, love this.", "I really love this."],
+    ["Like, fix it right now!", "Fix it right now!"],
+    ["I like like this.", "I like this."],
+  ]) assert.deepEqual(analyze(spoken).percentages, analyze(plain).percentages, spoken);
+
+  // Paired senses of other ambiguous words.
+  for (const [key, plain, emotional] of [
+    ["well", "Well, I see.", "This works well."],
+    ["kind", "What kind of file?", "You are kind."],
+    ["right", "Don't turn right.", "That isn't right."],
+    ["fast", "How fast is the CPU?", "Send it fast!"],
+    ["fine", "Fine-tune the model.", "That's fine."],
+    ["hard", "Read the hard drive.", "This is hard."],
+    ["cool", "Cool down the CPU.", "Very cool!"],
+    ["save", "Save the file.", "Save my life!"],
+    ["free", "Free up space.", "I feel free."],
+    ["support", "Add support for JSON.", "I appreciate your support."],
+    ["clear", "Clear the cache.", "Your answer is clear."],
+    ["positive", "Sum the positive integers.", "A positive experience."],
+    ["negative", "Use a negative index.", "A negative experience."],
+  ]) {
+    const neutral = word(plain, key), other = word(emotional, key);
+    assert.equal(neutral.score, 0, plain);
+    assert.ok(neutral.cues.every(v => !v), plain);
+    assert.ok(other.score || other.cues.some(Boolean), emotional);
+  }
+  assert.match(word("I mean, try it.", "mean").why, /clarification/);
+  assert.match(word("Find the mean of the list.", "mean").why, /average/);
+  assert.match(word("What do you mean?", "mean").why, /meaning/);
+  assert.match(word("Print even numbers.", "even").why, /parity/);
+  assert.match(word("Do you even understand?", "even").why, /expectation/);
+  assert.match(word("I just started.", "just").why, /past/);
+  assert.match(word("Just show me.", "just").why, /request/);
+  assert.ok(word("I'm kind of sad.", "sad").score > word("I'm sad.", "sad").score);
+  assert.ok(word("I'm sort of frustrated.", "frustrated").score < 0);
+  assert.ok(word("I kind of like this.", "like").score < word("I like this.", "like").score);
+}
 console.log("Language, contextual phrases, gain invariance, token and range checks passed.");
