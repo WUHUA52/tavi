@@ -116,6 +116,41 @@ def exercise(engine, path, sentence, expected):
         page.fill("#draft", "No rush, this is not bad.")
         page.click("#apply")
         assert page.inner_text("#title") == "Neutral"
+        page.click("#write")
+        original = "I'm frustrated and disappointed. Fix it right now."
+        page.fill("#draft", original)
+        page.click("#apply")
+        adapted = page.inner_text("#augmented")
+        assert adapted.startswith(original) and "quickest" in adapted and "Preserve" in adapted
+        scores = page.evaluate("last.result.percentages")
+        page.click("#preferences summary")
+        page.select_option("#depth", "Technical")
+        page.select_option("#structure", "Steps")
+        assert "technical terms" in page.inner_text("#augmented")
+        assert "numbered steps" in page.inner_text("#augmented")
+        assert page.evaluate("document.body.scrollWidth <= 390")
+        page.check("#original")
+        assert page.inner_text("#augmented") == original
+        page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText: async t => { window.copiedText = t; } }
+        })""")
+        page.click("#copy")
+        assert page.evaluate("window.copiedText") == original
+        page.uncheck("#original")
+        page.click("#copy")
+        assert page.evaluate("window.copiedText") == page.text_content("#augmented")
+        assert page.evaluate("last.result.percentages") == scores
+        page.click("#edit")
+        page.fill("#draft", "Please explain the algorithm")
+        page.click("#apply")
+        assert "technical terms" in page.inner_text("#augmented")
+        page.click("#write")
+        page.fill("#draft", "Return JSON only")
+        page.click("#apply")
+        assert page.inner_text("#augmented") == "Return JSON only"
+        assert page.input_value("#depth") == ""
+        page.click("#clear")
+        assert not page.text_content("#planSummary") and not page.text_content("#augmented")
         page.click("#record")
         page.locator("body.live").wait_for()
         page.click("#cancel")
