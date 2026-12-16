@@ -37,3 +37,18 @@ const guides = {
     "Subtract 6 from each side of 3x + 6 = 18. That leaves 3x = 12. Divide both sides by 3 to get x = 4.",
   ],
 };
+// How each signal shapes the instruction when time is short (brief),
+// and the note it adds when it is a strong second signal (also).
+const notes = {
+  Frustration: {
+    brief: "Name the likely mistake and the fix.",
+    also: "Do not repeat an approach that already failed.",
+  },
+  Disappointment: {
+    brief: "Use a different approach from before.",
+    also: "Use a fresh example rather than repeating the last one.",
+  },
+  Urgency: { brief: "", also: "" },
+  Excitement: { brief: "", also: "End with one optional challenge." },
+  Neutral: { brief: "Give the main idea in one line.", also: "" },
+};

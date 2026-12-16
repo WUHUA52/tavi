@@ -103,15 +103,16 @@ function clearView() {
   $("draft").value = "";
   $("fixes").hidden = true;
 }
-function message(text, cur, kind, uncertain = false, sample = -1) {
+function message(text, cur, kind, uncertain = false, sample = -1, heard = null) {
   const voice = $("blend").checked ? voiceEvidence(cur, ref, taught) : null;
   const result = analyze(text, voice);
   if (!result.tokens.length) {
     notify("Enter a few words to analyze.");
     return;
   }
+  attachConfidence(result.tokens, heard);
   clearView();
-  last = { text, cur, kind, uncertain, sample, result };
+  last = { text, cur, kind, uncertain, sample, result, heard };
   render();
 }
 function wordView(result) {
@@ -142,16 +143,25 @@ function wordView(result) {
             " · " +
             t.why +
             (t.score !== t.base ? " (base " + signed(t.base) + ")" : "") +
-            (signal.length ? " · " + signal.join(", ") : ""),
+            (signal.length ? " · " + signal.join(", ") : "") +
+            (t.confidence < 0.5
+              ? " · Recognizer confidence " + Math.round(100 * t.confidence) + "%, check this word"
+              : ""),
         );
       },
-      "token " + (t.score < 0 ? "neg" : t.score > 0 ? "pos" : ""),
+      "token " +
+        (t.score < 0 ? "neg" : t.score > 0 ? "pos" : "") +
+        (t.confidence < 0.5 ? " doubt" : ""),
     );
     word.append(make("span", "", t.word), make("b", "", signed(t.score)));
     word.setAttribute("aria-pressed", "false");
     word.title = t.why;
     box.append(word);
   }
+}
+// Words, not percentages: a strength is not a probability that someone feels this.
+function level(v) {
+  return v >= 75 ? "Strong" : v >= 45 ? "Moderate" : v >= 20 ? "Weak" : "None";
 }
 function drawScores(result) {
   const box = $("scores");
@@ -161,7 +171,7 @@ function drawScores(result) {
       row = make("div", "row"),
       bar = make("div", "track"),
       fill = make("div", "fill");
-    row.append(make("b", "", channels[i]), make("strong", "", v + "%"));
+    row.append(make("b", "", channels[i]), make("strong", "", level(v)));
     fill.style.width = v + "%";
     fill.style.background = highlights[i];
     bar.append(fill);
@@ -175,6 +185,9 @@ function drawScores(result) {
       .map((w) => "“" + w + "”")
       .join(", ");
     detail.textContent =
+      "Strength " +
+      v +
+      " of 100 · " +
       (phrases ? "Word cues from " + phrases : "No matching word cues") +
       (result.voice ? " · Voice added " + voiceAdd + " points" : "");
     detail.hidden = true;
@@ -182,7 +195,7 @@ function drawScores(result) {
     reveal.setAttribute("aria-expanded", "false");
     reveal.setAttribute(
       "aria-label",
-      channels[i] + " " + v + "% · Show evidence",
+      channels[i] + " " + level(v).toLowerCase() + " · Show evidence",
     );
     reveal.append(row, bar);
     reveal.onclick = () => {
@@ -193,19 +206,29 @@ function drawScores(result) {
     box.append(root);
   });
 }
+// One coherent instruction: urgency limits length, the leading signal sets the
+// approach, and a strong second signal adds one note. A correction is followed as is.
+function instructionFor(k, result, corrected) {
+  if (corrected || k === "Neutral") return guides[k][1];
+  const p = result.percentages;
+  const second = result.rank
+    .map((i) => channels[i])
+    .find((name) => name !== k && name !== "Urgency");
+  const strongSecond = second && p[channels.indexOf(second)] >= 48;
+  if (k === "Urgency")
+    return [guides.Urgency[1], strongSecond && notes[second].brief]
+      .filter(Boolean)
+      .join(" ");
+  if (p[2] >= 55)
+    return ["Lead with the answer and keep it under three sentences.", notes[k].brief]
+      .filter(Boolean)
+      .join(" ");
+  return [guides[k][1], strongSecond && notes[second].also]
+    .filter(Boolean)
+    .join(" ");
+}
 function adapt(k) {
-  const { rank, percentages } = last.result;
-  const second = channels[rank[1]];
-  let instruction = guides[k][1];
-  if (!last.chosen && percentages[rank[1]] >= 48) {
-    if (k !== "Urgency" && percentages[2] >= 55)
-      instruction = "Lead with the answer. " + instruction;
-    if (second === "Frustration")
-      instruction += " Avoid repeating a failed approach.";
-    if (second === "Disappointment") instruction += " Use a fresh example.";
-    if (second === "Excitement" && k !== "Urgency" && percentages[2] < 55)
-      instruction += " Include an optional challenge.";
-  }
+  const instruction = instructionFor(k, last.result, !!last.chosen);
   txt("strategy", hiddenTone ? "Local preview" : guides[k][0]);
   txt("augmented", last.text + "\n\n" + instruction);
   const preset = last.sample === 0 || last.sample === 1;
@@ -263,7 +286,13 @@ function render() {
       : r.percentages[r.rank[1]] >= 40
         ? second + " also came through."
         : "The strongest signal in your message.";
-  if (last.uncertain)
+  const doubt = doubtful(r.tokens);
+  if (doubt)
+    description =
+      "The recognizer was unsure about “" +
+      doubt.word +
+      "”, which changes the reading. Check the transcript.";
+  else if (last.uncertain)
     description =
       "Some words may be off. Check the transcript and edit any mistakes.";
   headline(
@@ -403,7 +432,7 @@ $("preview").onchange = render;
 $("blend").onchange = () => {
   if (!last) return;
   const chosen = last.chosen;
-  message(last.text, last.cur, last.kind, last.uncertain, last.sample);
+  message(last.text, last.cur, last.kind, last.uncertain, last.sample, last.heard);
   // Toggling voice cues re-scores the same take; keep the user's tone correction.
   if (chosen) {
     last.chosen = chosen;
@@ -422,6 +451,27 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && capture)
     finish(true, "The window was hidden, so the recording was canceled.");
 });
+$("copy").onclick = async () => {
+  const text = $("augmented").textContent;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    // Older browsers or a denied permission: copy through a temporary selection.
+    const area = make("textarea", "");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    copied = document.execCommand("copy");
+    area.remove();
+  }
+  txt("copy", copied ? "Copied" : "Copy failed");
+  setTimeout(() => txt("copy", "Copy prompt"), 1600);
+};
 window.addEventListener("pagehide", reset);
 $("draft").value = "";
 render();

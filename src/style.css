@@ -439,6 +439,10 @@ h3 {
   background: #dcf7ee;
   color: #0b694e;
 }
+.token.doubt span {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
 .token:hover,
 .token[aria-pressed="true"] {
   outline: 1px solid currentColor;
@@ -459,6 +463,13 @@ h3 {
 }
 #augmented {
   margin-top: 10px;
+}
+#augmented + .row {
+  margin-top: 12px;
+  align-items: baseline;
+}
+#copy {
+  flex: none;
 }
 #fixes {
   display: flex;
@@ -563,6 +574,14 @@ pre {
     font-size: 12px;
   }
   .local {
+    font-size: 12px;
+    margin-right: 0;
+  }
+  .local,
+  .tools .soft {
+    white-space: nowrap;
+  }
+  .version {
     display: none;
   }
   main {
@@ -622,6 +641,17 @@ pre {
   }
   #samples button {
     padding: 8px 11px;
+  }
+}
+@media (max-width: 360px) {
+  header {
+    padding-inline: 9px;
+  }
+  .tools {
+    gap: 3px;
+  }
+  .tools .soft {
+    padding-inline: 10px;
   }
 }
 @media (max-height: 720px) and (min-width: 581px) {

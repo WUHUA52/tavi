@@ -472,6 +472,34 @@ function language(text) {
     signals: cueSum,
   };
 }
+// Remove recognizer artifacts: bracketed non-speech tags and an unpaired quote mark.
+function tidyTranscript(text) {
+  let s = text.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+  if ((s.match(/["“”]/g) || []).length % 2) s = s.replace(/^["“”]\s*|\s*["“”]$/g, "");
+  return s.trim();
+}
+// Attach Whisper's per-word confidence to scored tokens by walking both in order.
+const keyOf = (s) =>
+  Array.from(s.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu), (m) =>
+    m[0].toLowerCase().replaceAll("’", "'"),
+  );
+function attachConfidence(tokens, heard) {
+  if (!heard?.length) return;
+  const pieces = heard.flatMap((h) => keyOf(h.text).map((key) => ({ key, p: h.p })));
+  let i = 0;
+  for (const t of tokens) {
+    const at = pieces.findIndex((x, j) => j >= i && x.key === t.key);
+    if (at < 0 || at - i > 3) continue;
+    t.confidence = pieces[at].p;
+    i = at + 1;
+  }
+}
+// A word the recognizer doubted that also changes the reading deserves a check.
+function doubtful(tokens) {
+  return tokens.find(
+    (t) => t.confidence < 0.5 && (invert.has(t.key) || Math.abs(t.score) >= 4 || t.cues.some((v) => v >= 0.4)),
+  );
+}
 function voiceEvidence(cur, ref, taught) {
   if (!cur || !ref || cur.clip > 0.14 || cur.sec < 0.7) return null;
   const d = cur.vec.map((v, i) => (i === 1 ? 0 : v - ref.vec[i])); // Discard absolute gain difference.

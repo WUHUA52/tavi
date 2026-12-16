@@ -2,10 +2,11 @@ const fs = require("node:fs"),
   vm = require("node:vm"),
   assert = require("node:assert/strict");
 const load = (x) => fs.readFileSync(x, "utf8");
-const { analyze, voiceEvidence, channels } = vm.runInNewContext(
+const { analyze, voiceEvidence, channels, tidyTranscript, attachConfidence, doubtful } = vm.runInNewContext(
   ["dist/lexicon.js", "src/acoustics.js", "src/language.js"]
     .map(load)
-    .join("\n") + "\n;({analyze,voiceEvidence,channels})",
+    .join("\n") +
+    "\n;({analyze,voiceEvidence,channels,tidyTranscript,attachConfidence,doubtful})",
 );
 const cases = [
   ["I am so frustrated, this is broken again. Fix it right now!", 0],
@@ -125,4 +126,21 @@ for (const text of [
 ])
   assert.notEqual(analyze(text).winner, "Frustration", text);
 assert.equal(analyze("Oh great, another bug.").winner, "Frustration");
+// Recognizer output: strip artifacts, keep real quotes, and flag doubtful key words.
+assert.equal(tidyTranscript('Please fix it right now."'), "Please fix it right now.");
+assert.equal(tidyTranscript('He said "stop" twice.'), 'He said "stop" twice.');
+assert.equal(tidyTranscript("[BLANK_AUDIO]"), "");
+{
+  const r = analyze("It is not working");
+  attachConfidence(r.tokens, [
+    { text: " It", p: 0.98 },
+    { text: " is", p: 0.97 },
+    { text: " not", p: 0.31 },
+    { text: " working.", p: 0.9 },
+  ]);
+  assert.equal(JSON.stringify(r.tokens.map((t) => t.confidence)), "[0.98,0.97,0.31,0.9]");
+  assert.equal(doubtful(r.tokens).word, "not");
+  const typed = analyze("It is not working");
+  assert.equal(doubtful(typed.tokens), undefined);
+}
 console.log("Language, contextual phrases, gain invariance, token and range checks passed.");
