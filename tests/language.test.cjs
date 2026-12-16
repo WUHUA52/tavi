@@ -159,25 +159,4 @@ assert.equal(tidyTranscript("[BLANK_AUDIO]"), "");
   // Only praise inside the expectation is affected; the realized outcome keeps its sign.
   assert.ok(score("I thought it would be hard, but it was easy!", "easy") > 0);
 }
-// Sentence-model fusion and confidence, with fixed model outputs (Frustration,
-// Disappointment, Excitement, Neutral).
-{
-  const neutral = [0.05, 0.05, 0.05, 0.85],
-    excited = [0.02, 0.03, 0.9, 0.05];
-  const plain = analyze("How do I sort a list?", null, neutral);
-  assert.equal(plain.winner, "Neutral");
-  assert.equal(plain.confidence.level, "High");
-  // A neutral model reading never adds emotion.
-  assert.equal(JSON.stringify(plain.model), "[0,0,0,0]");
-  const slang = analyze("This is sick, the animation is so smooth.", null, excited);
-  assert.equal(slang.winner, "Excitement");
-  assert.ok(slang.percentages[3] <= 50 + Math.round(100 * slang.signals[3]));
-  const agree = analyze("I am thrilled and excited to see it working!", null, excited);
-  assert.equal(agree.confidence.level, "High");
-  const clash = analyze("I am so annoyed, it won't work.", null, excited);
-  assert.equal(clash.confidence.level, "Low");
-  assert.match(clash.confidence.reason, /sentence model/);
-  assert.equal(analyze("Please send this immediately.", null, neutral).confidence.level, "Medium");
-  assert.equal(analyze("How do I sort a list?").confidence.reason, "Only the word rules were used.");
-}
 console.log("Language, contextual phrases, gain invariance, token and range checks passed.");

@@ -27,7 +27,7 @@ async function asset(name) {
     throw new Error("Unexpected hash for GoEmotions " + name);
   return data.toString("utf8");
 }
-// The same mapping trains the sentence model's head (tools/train_head.mjs).
+// Frustration, disappointment and excitement as their nearest GoEmotions categories.
 const mapping = {
   anger: "Frustration",
   annoyance: "Frustration",

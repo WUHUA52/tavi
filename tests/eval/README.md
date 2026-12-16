@@ -6,11 +6,10 @@
 python build.py
 node tests/evaluate.cjs dev --failures
 node tests/evaluate.cjs holdout holdout2
-node tests/evaluate.cjs holdout holdout2 --rules-only
 node tools/goemotions.mjs && node tests/evaluate.cjs .assets/goemotions-dev-tavi.tsv
 ```
 
-The evaluator reports accuracy with a 95% interval, per-label precision, recall and F1, a confusion matrix, accuracy per tag and per confidence level, and time per prompt.
+The evaluator reports accuracy with a 95% interval, per-label precision, recall and F1, a confusion matrix, accuracy per tag, how often mixed prompts show their secondary emotion, and time per prompt.
 
 ## What these numbers mean
 
@@ -28,7 +27,7 @@ Shared authorship also flatters any model trained on `dev.tsv`: it can learn how
 | `test.tsv` (200) | Held-out test | Written before any model work in this phase. Run once per finished piece of work; never change Tavi because of a test failure. |
 | GoEmotions test (2,321 comments) | Held-out test | Same rule as `test.tsv`. |
 
-When a held-out set has been used to make a decision, it is spent. Write a fresh one instead of reusing it.
+When a held-out set has been used to make a decision, it is spent. Write a fresh one instead of reusing it. Both held-out sets decided one question in this phase, whether to ship the sentence model below; only their totals were read, not individual failures. A future model or a design suggested by these results needs fresh held-out data.
 
 ## Decision rule for the sentence model (fixed before the held-out run)
 
@@ -41,6 +40,15 @@ Ship the sentence model only if, on both held-out sets, the full reading beats t
 | 2026-12-16 | Rules as of Tavi 0.2 (`b95c4a8`) | 79.5% | 53.0% | 61.3% |
 | 2026-12-16 | Contrast weighting, wider negation, request topics, expectation and sarcasm rules | 99.2% | 62.1% | 66.1% |
 
+Phase 3 measured the same rules on the new sets. Accuracy has a 95% interval; F1 is the macro average over the labels each set contains (GoEmotions has no urgency).
+
+| Rules | dev | holdout + holdout2 | GoEmotions dev | test | GoEmotions test |
+| --- | --- | --- | --- | --- | --- |
+| `main` at `fd95bc6` | 99.2% | 64.1% (55–72), F1 0.661 | 63.0% (61–65), F1 0.523 | 46.0% (39–53), F1 0.482 | 61.8% (60–64), F1 0.508 |
+| This phase (expectation scope) | 99.2% | 64.1%, F1 0.661 | 63.0%, F1 0.523 | 46.0%, F1 0.482 | 61.8%, F1 0.508 |
+
+The expectation-scope change fixes word scores and the label for sentences like "I thought I would be happy" without changing any label in these sets. On `test.tsv` the rules are right on 12 of 15 plainly worded prompts, but on 19% of unfamiliar vocabulary, 25% of sarcasm, 35% of negation and 40% of implicit emotion. They read too much as neutral: neutral precision is 0.27.
+
 `holdout.tsv` was written before the second row's changes, and its failures were then read, so it is spent. `holdout2.tsv` was written after that and was the measure of generalization until this phase, which used it for validation. Most remaining rule failures are vocabulary no rule covers ("lose my mind", "pumped", "hotfix"). The gap between dev and the holdouts is the clearest limit of a hand-written rule set.
 
 ## Tried and rejected: a learned fallback from GoEmotions
@@ -50,3 +58,25 @@ A logistic regression over words, negation-marked words and word pairs was train
 ## Tried and rejected: a sentence-model head trained only on `dev.tsv`
 
 A linear head over all-MiniLM-L6-v2 sentence embeddings, trained on the 132 dev prompts, looked excellent on validation: 78.9% alone and 81–83% combined with the rules, against 64.1% for the rules. On GoEmotions test it was worse than the rules (macro F1 0.35 against 0.51; frustration recall 0.04), and combining it with the rules cut accuracy from 61.8% to 44.7%. It had learned the authors' topics (technical problems mean frustration), not emotion. The validation gain came from shared authorship.
+
+## Tried and rejected: an offline sentence model beside the rules (Phase 3)
+
+The design: all-MiniLM-L6-v2 (Apache-2.0) run in plain JavaScript with 8-bit weights (cosine above 0.995 against the reference implementation), a linear emotion head trained on 18,582 GoEmotions training comments plus `dev.tsv`, and a fusion that adds the model's evidence only by how far it rates an emotion above neutral, at half weight. The head, the fusion and the confidence rule were chosen on the validation sets only. The code is in commit `89609d7`.
+
+| Word rules + sentence model | validation | GoEmotions dev | test | GoEmotions test |
+| --- | --- | --- | --- | --- |
+| Accuracy | 69.5% (+5.4) | 62.7% (−0.3) | 50.5% (+4.5) | 60.4% (**−1.4**) |
+| Macro F1 | 0.710 (+0.049) | 0.560 (+0.037) | 0.524 (+0.042) | 0.529 (+0.021) |
+
+It helped where the rules are weakest: on `test.tsv`, unfamiliar vocabulary rose from 19% to 30% and implicit emotion from 40% to 47%. On GoEmotions test it found more of the real emotions but also called more neutral comments emotional (neutral recall 0.65 to 0.59), and accuracy fell 1.4 points. That breaks the decision rule above, so it was not shipped. It would also have grown the page from 49.6 MB to 80.3 MB and taken 140–180 ms per message instead of under 1 ms.
+
+One result is worth pursuing. Whether the rules and the model agreed predicted whether the label was right, on every set:
+
+| Agreement | validation | GoEmotions dev | test | GoEmotions test |
+| --- | --- | --- | --- | --- |
+| Both readings agree | 82% of 71 | 82% of 1,170 | 63% of 93 | 82% of 1,163 |
+| They disagree, or one sees no emotion | 35% of 40 | 44% of 1,061 | 30% of 88 | 41% of 1,120 |
+
+Urgency readings, which only the rules make, were right in 17 of 17 validation prompts and 16 of 19 test prompts. Using the model only to rate confidence, without changing labels, could not lose label accuracy, but that design came from these results and needs fresh held-out data before it ships.
+
+During development two `test.tsv` prompts were briefly used as unit-test inputs, which showed the model's reading of them. Nothing was changed because of it, and the unit test was rewritten with sentences from no evaluation set.

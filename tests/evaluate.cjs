@@ -1,8 +1,7 @@
 // Behavioral evaluation of Tavi's text reading against hand-labeled prompts.
-// Usage: node tests/evaluate.cjs [set ...] [--failures] [--min=0.8] [--rules-only]
+// Usage: node tests/evaluate.cjs [set ...] [--failures] [--min=0.8]
 // Sets are files in tests/eval/ (dev, holdout, holdout2, test) or paths to .tsv files, such as
 // the GoEmotions files from tools/goemotions.mjs; several sets are pooled.
-// By default prompts go through the full text reading: word rules plus the sentence model.
 // Labels are the authors' judgments of the response style each prompt calls for,
 // not speaker-reported feelings. Run `python build.py` first.
 const fs = require("node:fs"),
@@ -12,16 +11,9 @@ const fs = require("node:fs"),
 const root = path.resolve(__dirname, "..");
 const load = (x) => fs.readFileSync(path.join(root, x), "utf8");
 const args = process.argv.slice(2);
-const rulesOnly = args.includes("--rules-only");
-const files = ["dist/lexicon.js", "src/acoustics.js", "src/language.js"];
-if (!rulesOnly) files.push("src/encoder.js", "src/head.js");
-const { analyze, channels, createEncoder, sentenceProbabilities } = vm.runInNewContext(
-  files.map(load).join("\n") +
-    `\n;({analyze,channels${rulesOnly ? "" : ",createEncoder,sentenceProbabilities"}})`,
-  { TextDecoder },
+const { analyze, channels } = vm.runInNewContext(
+  ["dist/lexicon.js", "src/acoustics.js", "src/language.js"].map(load).join("\n") + "\n;({analyze,channels})",
 );
-const encoder = rulesOnly ? null : createEncoder(new Uint8Array(fs.readFileSync(path.join(root, "dist/encoder.bin"))));
-const read = (text) => analyze(text, null, encoder && sentenceProbabilities(encoder.embed(text)));
 
 const sets = args.filter((a) => !a.startsWith("--"));
 if (!sets.length) sets.push("dev");
@@ -54,7 +46,6 @@ const confusion = Object.fromEntries(
   labels.map((l) => [l, Object.fromEntries(labels.map((m) => [m, 0]))]),
 );
 const byTag = {},
-  byConfidence = {},
   failures = [],
   times = [];
 let correct = 0,
@@ -64,7 +55,7 @@ let correct = 0,
   secondFound = 0;
 for (const row of rows) {
   const start = process.hrtime.bigint();
-  const result = read(row.text);
+  const result = analyze(row.text, null);
   times.push(Number(process.hrtime.bigint() - start) / 1e6);
   const hit = result.winner === row.label;
   confusion[row.label][result.winner]++;
@@ -72,11 +63,6 @@ for (const row of rows) {
   if (row.polarity !== "?") {
     polarityKnown++;
     polarityCorrect += sign(result.points) === row.polarity;
-  }
-  if (result.confidence) {
-    byConfidence[result.confidence.level] ||= [0, 0];
-    byConfidence[result.confidence.level][0] += hit;
-    byConfidence[result.confidence.level][1]++;
   }
   for (const tag of row.tags) {
     byTag[tag] ||= [0, 0];
@@ -111,7 +97,7 @@ const perLabel = present.map((l) => {
 });
 times.sort((a, b) => a - b);
 
-console.log(`${sets.join(" + ")}: ${rows.length} prompts · ${rulesOnly ? "word rules only" : "word rules + sentence model"}`);
+console.log(`${sets.join(" + ")}: ${rows.length} prompts`);
 console.log(`Label accuracy    ${pct(correct, rows.length)}  (95% interval ${wilson(correct, rows.length)})`);
 console.log(`Macro F1          ${(perLabel.reduce((s, x) => s + x.f1, 0) / perLabel.length).toFixed(3)}${present.length < labels.length ? " (labels present in the set)" : ""}`);
 if (polarityKnown) console.log(`Polarity accuracy ${pct(polarityCorrect, polarityKnown)}`);
@@ -127,12 +113,6 @@ for (const x of perLabel)
 console.log("\nexpected \\ got   " + labels.map((l) => l.slice(0, 6).padStart(7)).join(""));
 for (const l of labels)
   console.log(l.padEnd(16) + labels.map((m) => String(confusion[l][m]).padStart(7)).join(""));
-if (!rulesOnly) {
-  console.log("\nconfidence      n  accuracy");
-  for (const level of ["High", "Medium", "Low"])
-    if (byConfidence[level])
-      console.log(`${level.padEnd(12)} ${String(byConfidence[level][1]).padStart(4)}  ${pct(...byConfidence[level]).padStart(8)}`);
-}
 const tags = Object.keys(byTag).sort();
 if (tags.length) {
   console.log("\ntag             n  accuracy");
