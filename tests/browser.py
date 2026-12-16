@@ -120,17 +120,17 @@ def exercise(engine, path, sentence, expected):
         original = "I'm frustrated and disappointed. Fix it right now."
         page.fill("#draft", original)
         page.click("#apply")
-        adapted = page.inner_text("#augmented")
-        assert adapted.startswith(original) and "quickest" in adapted and "Preserve" in adapted
+        adapted = page.input_value("#augmented")
+        assert original not in adapted and "reliable alternative" in adapted and "verify" in adapted
         scores = page.evaluate("last.result.percentages")
         page.click("#preferences summary")
         page.select_option("#depth", "Technical")
         page.select_option("#structure", "Steps")
-        assert "technical terms" in page.inner_text("#augmented")
-        assert "numbered steps" in page.inner_text("#augmented")
+        assert "technical terms" in page.input_value("#augmented")
+        assert "numbered steps" in page.input_value("#augmented")
         assert page.evaluate("document.body.scrollWidth <= 390")
         page.check("#original")
-        assert page.inner_text("#augmented") == original
+        assert page.input_value("#augmented") == original
         page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
             value: { writeText: async t => { window.copiedText = t; } }
         })""")
@@ -138,19 +138,48 @@ def exercise(engine, path, sentence, expected):
         assert page.evaluate("window.copiedText") == original
         page.uncheck("#original")
         page.click("#copy")
-        assert page.evaluate("window.copiedText") == page.text_content("#augmented")
+        assert page.evaluate("window.copiedText") == page.input_value("#augmented")
+        previous = page.input_value("#augmented")
+        page.fill("#augmented", "Check the code without changing it.")
+        page.click("#copy")
+        assert page.evaluate("window.copiedText") == "Check the code without changing it."
+        assert page.inner_text("#transcript") == original
+        page.click("#restore")
+        assert page.input_value("#augmented") == previous
         assert page.evaluate("last.result.percentages") == scores
         page.click("#edit")
         page.fill("#draft", "Please explain the algorithm")
         page.click("#apply")
-        assert "technical terms" in page.inner_text("#augmented")
+        assert "technical terms" in page.input_value("#augmented")
+        # Simulate browser availability and output. No model download or external requests.
+        page.evaluate("""async () => {
+            window.LanguageModel = {
+                availability: async () => "available",
+                create: async () => ({
+                    prompt: async request => "Walk me through the algorithm with a worked example.",
+                    destroy: () => {window.destroyed = true;}
+                })
+            };
+            await checkLocalModel();
+        }""")
+        page.click("#refine")
+        page.wait_for_function("window.destroyed === true")
+        assert page.input_value("#augmented").startswith("Walk me through")
+        page.click("#restore")
+        page.click("#write")
+        page.fill("#draft", "Can you explain 3x + 6 = 18?")
+        page.click("#apply")
+        safe = page.input_value("#augmented")
+        page.click("#refine")
+        page.wait_for_function("document.getElementById('draftStatus').textContent.includes('unchanged')")
+        assert page.input_value("#augmented") == safe
         page.click("#write")
         page.fill("#draft", "Return JSON only")
         page.click("#apply")
-        assert page.inner_text("#augmented") == "Return JSON only"
+        assert page.input_value("#augmented") == "Return JSON only"
         assert page.input_value("#depth") == ""
         page.click("#clear")
-        assert not page.text_content("#planSummary") and not page.text_content("#augmented")
+        assert not page.text_content("#planSummary") and not page.input_value("#augmented")
         page.click("#record")
         page.locator("body.live").wait_for()
         page.click("#cancel")

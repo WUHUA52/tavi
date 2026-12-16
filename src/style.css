@@ -464,7 +464,7 @@ h3 {
 #augmented {
   margin-top: 10px;
 }
-#augmented + .row {
+.draftTools + .row {
   margin-top: 12px;
   align-items: baseline;
 }
@@ -733,3 +733,8 @@ pre {
   border-radius: 6px;
 }
 #adapt > .row:first-child { flex-wrap: wrap; }
+
+.draftTools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.draftTools .micro { flex: 1 1 240px; }
+#augmented { field-sizing: content; min-height: 108px; max-height: 48vh; }
+#augmented:read-only { background: var(--bg); }

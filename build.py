@@ -39,7 +39,7 @@ for row in read(lex).splitlines():
         lexicon[word.lower()]=float(score)
 lex_js='const lexicon = JSON.parse('+json.dumps(json.dumps(lexicon,separators=(',',':')))+');'
 (dist/'lexicon.js').write_text(lex_js,encoding='utf8')
-scripts=[lex_js]+[read(src/(name+'.js')) for name in ('acoustics','language','preferences','examples','record','app')]
+scripts=[lex_js]+[read(src/(name+'.js')) for name in ('acoustics','language','rewrite','preferences','examples','record','app')]
 page=read(src/'layout.html')
 def block(ident,raw):
     return '<script type="application/octet-stream" id="'+ident+'">'+b64(raw)+'</script>'
