@@ -60,7 +60,11 @@ for (const name of [...channels, "Neutral"]) {
     button(name, () => {
       if (!last) return;
       last.chosen = name;
+      // Only the latest correction for this take can teach a later take.
+      if (last.taughtLabel) taught.delete(last.taughtLabel);
+      last.taughtLabel = null;
       if (last.result.voice) {
+        last.taughtLabel = name;
         taught.delete(name);
         taught.set(name, last.result.voice.d.slice());
       }
@@ -97,6 +101,7 @@ function clearView() {
     "reply",
     "augmented",
     "source",
+    "wordTitle",
     "strategy",
   ])
     $(id).replaceChildren();
@@ -104,15 +109,20 @@ function clearView() {
   $("fixes").hidden = true;
 }
 function message(text, cur, kind, uncertain = false, sample = -1, heard = null) {
-  const voice = $("blend").checked ? voiceEvidence(cur, ref, taught) : null;
-  const result = analyze(text, voice);
+  // Reuse the original evidence when editing or toggling this take.
+  // Its own correction must never become evidence for its own score.
+  const sameTake = cur && last?.cur === cur;
+  const delivery = sameTake ? last.delivery : voiceEvidence(cur, ref, taught);
+  const result = analyze(text, $("blend").checked ? delivery : null);
   if (!result.tokens.length) {
     notify("Enter a few words to analyze.");
     return;
   }
   attachConfidence(result.tokens, heard);
+  const prior = sameTake ? last : null;
   clearView();
-  last = { text, cur, kind, uncertain, sample, result, heard };
+  last = { text, cur, kind, uncertain, sample, result, heard, delivery,
+    chosen: prior?.chosen, taughtLabel: prior?.taughtLabel };
   render();
 }
 function wordView(result) {
@@ -159,9 +169,9 @@ function wordView(result) {
     box.append(word);
   }
 }
-// Words, not percentages: a strength is not a probability that someone feels this.
+// Each percentage is the strength of a cue, independent of the other bars.
 function level(v) {
-  return v >= 75 ? "Strong" : v >= 45 ? "Moderate" : v >= 20 ? "Weak" : "None";
+  return v >= 75 ? "Strong" : v >= 45 ? "Moderate" : v >= 20 ? "Weak" : v ? "Trace" : "None";
 }
 function drawScores(result) {
   const box = $("scores");
@@ -171,7 +181,7 @@ function drawScores(result) {
       row = make("div", "row"),
       bar = make("div", "track"),
       fill = make("div", "fill");
-    row.append(make("b", "", channels[i]), make("strong", "", level(v)));
+    row.append(make("b", "", channels[i]), make("strong", "", level(v) + " · " + v + "%"));
     fill.style.width = v + "%";
     fill.style.background = highlights[i];
     bar.append(fill);
@@ -185,17 +195,14 @@ function drawScores(result) {
       .map((w) => "“" + w + "”")
       .join(", ");
     detail.textContent =
-      "Strength " +
-      v +
-      " of 100 · " +
       (phrases ? "Word cues from " + phrases : "No matching word cues") +
-      (result.voice ? " · Voice added " + voiceAdd + " points" : "");
+      (result.voice ? " · Words " + (v - voiceAdd) + " points · Voice +" + voiceAdd : "");
     detail.hidden = true;
     const reveal = button("", null, "evidence");
     reveal.setAttribute("aria-expanded", "false");
     reveal.setAttribute(
       "aria-label",
-      channels[i] + " " + level(v).toLowerCase() + " · Show evidence",
+      channels[i] + " " + v + "% signal strength, " + level(v).toLowerCase() + " · Show evidence",
     );
     reveal.append(row, bar);
     reveal.onclick = () => {
@@ -279,13 +286,17 @@ function render() {
     edited: "Edited transcript",
   }[last.kind];
   const second = channels[r.rank[1]];
+  const tied = !last.chosen && k !== "Neutral" &&
+    r.percentages[r.rank[1]] === r.percentages[r.rank[0]];
   let description = last.chosen
     ? "Your correction sets the response style. Scores show the original estimate."
     : k === "Neutral"
-      ? "No strong signal stood out in this message."
-      : r.percentages[r.rank[1]] >= 40
-        ? second + " also came through."
-        : "The strongest signal in your message.";
+      ? "No clear signal stood out. Tavi may have missed the tone."
+      : tied
+        ? "Several signals tied. Choose Correct tone to set the response style."
+        : r.percentages[r.rank[1]] >= 40
+          ? second + " also came through."
+          : "The strongest signal in your message.";
   const doubt = doubtful(r.tokens);
   if (doubt)
     description =
@@ -297,7 +308,7 @@ function render() {
       "Some words may be off. Check the transcript and edit any mistakes.";
   headline(
     from,
-    hiddenTone ? "Message analyzed" : k,
+    hiddenTone ? "Message analyzed" : tied ? "Mixed signals" : k,
     hiddenTone
       ? "Scoring is hidden. You can still review the transcript."
       : description,
@@ -431,13 +442,9 @@ $("cancel").onclick = cancel;
 $("preview").onchange = render;
 $("blend").onchange = () => {
   if (!last) return;
-  const chosen = last.chosen;
-  message(last.text, last.cur, last.kind, last.uncertain, last.sample, last.heard);
-  // Toggling voice cues re-scores the same take; keep the user's tone correction.
-  if (chosen) {
-    last.chosen = chosen;
-    render();
-  }
+  last.result = analyze(last.text, $("blend").checked ? last.delivery : null);
+  attachConfidence(last.result.tokens, last.heard);
+  render();
 };
 for (const id of ["about", "why", "settings"])
   $(id).onclick = () => $("info").showModal();
@@ -466,8 +473,14 @@ $("copy").onclick = async () => {
     area.style.opacity = "0";
     document.body.append(area);
     area.select();
-    copied = document.execCommand("copy");
-    area.remove();
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      copied = false;
+    } finally {
+      area.value = "";
+      area.remove();
+    }
   }
   txt("copy", copied ? "Copied" : "Copy failed");
   setTimeout(() => txt("copy", "Copy prompt"), 1600);
