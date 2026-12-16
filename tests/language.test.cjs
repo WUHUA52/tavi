@@ -2,10 +2,11 @@ const fs = require("node:fs"),
   vm = require("node:vm"),
   assert = require("node:assert/strict");
 const load = (x) => fs.readFileSync(x, "utf8");
-const { analyze, voiceEvidence, channels } = vm.runInNewContext(
+const { analyze, voiceEvidence, channels, tidyTranscript, attachConfidence, doubtful } = vm.runInNewContext(
   ["dist/lexicon.js", "src/acoustics.js", "src/language.js"]
     .map(load)
-    .join("\n") + "\n;({analyze,voiceEvidence,channels})",
+    .join("\n") +
+    "\n;({analyze,voiceEvidence,channels,tidyTranscript,attachConfidence,doubtful})",
 );
 const cases = [
   ["I am so frustrated, this is broken again. Fix it right now!", 0],
@@ -41,11 +42,35 @@ for (const x of [
 assert.equal(analyze("I'm really, really happy, happy!").tokens.length, 5);
 assert.equal(analyze("I’m here at 5:30, now.").tokens.length, 6);
 assert.ok(marks("very good")[1] > marks("good")[0]);
-assert.ok(
-  analyze("I am frustrated but this is urgent").percentages.filter(
-    (v) => v >= 75,
-  ).length === 2,
-);
+// Both feelings stay visible, but the clause after "but" leads.
+{
+  const r = analyze("I am frustrated but this is urgent");
+  assert.equal(r.winner, "Urgency");
+  assert.ok(r.percentages[0] >= 40, String(r.percentages));
+}
+assert.equal(analyze("All tests passed but the build failed").winner, "Frustration");
+assert.equal(analyze("It was broken, but now it passes!").winner, "Excitement");
+// Negation reaches four words back, and through "don't think".
+assert.equal(analyze("I can't get this to compile").winner, "Frustration");
+assert.ok(analyze("I don't think this is good").points < 0);
+// Problem words in a plain question are topics, not feelings.
+for (const text of [
+  "Can you check this function for errors?",
+  "How do I handle a failed network request?",
+  "Run the tests and tell me what fails.",
+])
+  assert.equal(analyze(text).winner, "Neutral", text);
+assert.equal(analyze("Why does this keep failing?").winner, "Frustration");
+// Sarcasm and unmet expectations.
+assert.equal(analyze("I love how it crashes every time I click save.").winner, "Frustration");
+assert.equal(analyze("It looks nice, but it doesn't work.").winner, "Frustration");
+assert.ok(!analyze("It looks nice, but it doesn't work.").tokens[2].why.includes("sarcasm"));
+assert.equal(analyze("Thanks for nothing.").winner, "Frustration");
+assert.equal(analyze("I was really hoping this would work.").winner, "Disappointment");
+assert.equal(analyze("I was hoping you could help me with this.").winner, "Neutral");
+assert.equal(analyze("I thought this would be faster, but it's not.").winner, "Disappointment");
+assert.equal(analyze("My team lost the hackathon.").winner, "Disappointment");
+assert.equal(analyze("Summarize this article about urgency.").winner, "Neutral");
 const base = { vec: [10, -22, 5, 8, -12, 0.85, 0.7, 4, -2], sec: 2, clip: 0 };
 const withLevel = (db) =>
   voiceEvidence(
@@ -101,4 +126,21 @@ for (const text of [
 ])
   assert.notEqual(analyze(text).winner, "Frustration", text);
 assert.equal(analyze("Oh great, another bug.").winner, "Frustration");
+// Recognizer output: strip artifacts, keep real quotes, and flag doubtful key words.
+assert.equal(tidyTranscript('Please fix it right now."'), "Please fix it right now.");
+assert.equal(tidyTranscript('He said "stop" twice.'), 'He said "stop" twice.');
+assert.equal(tidyTranscript("[BLANK_AUDIO]"), "");
+{
+  const r = analyze("It is not working");
+  attachConfidence(r.tokens, [
+    { text: " It", p: 0.98 },
+    { text: " is", p: 0.97 },
+    { text: " not", p: 0.31 },
+    { text: " working.", p: 0.9 },
+  ]);
+  assert.equal(JSON.stringify(r.tokens.map((t) => t.confidence)), "[0.98,0.97,0.31,0.9]");
+  assert.equal(doubtful(r.tokens).word, "not");
+  const typed = analyze("It is not working");
+  assert.equal(doubtful(typed.tokens), undefined);
+}
 console.log("Language, contextual phrases, gain invariance, token and range checks passed.");

@@ -52,7 +52,8 @@ page=page.replace('<!--CSS-->','<style>'+read(src/'orb.css')+read(src/'style.css
 page=page.replace('<!--NOTICES-->',html.escape(legal))
 page=page.replace('<!--BUNDLE-->',block('workerJS',glue+b'\n'+(src/'decode.js').read_bytes())+block('binary',wasm)+block('weights',model.read_bytes())+code('\n'.join(scripts)))
 (dist/'Tavi.html').write_bytes(page.encode('utf-8'))
-with zipfile.ZipFile(dist/'Tavi-Windows.zip','w',zipfile.ZIP_DEFLATED,compresslevel=4) as z:
-    for p in [dist/'Tavi.html',root/'Start-Tavi.cmd',root/'README.md']:
-        z.write(p,p.name)
-print('Built dist/Tavi.html and dist/Tavi-Windows.zip')
+(dist/'Tavi-Windows.zip').unlink(missing_ok=True)  # Replaced by Tavi.zip, which also runs on macOS.
+with zipfile.ZipFile(dist/'Tavi.zip','w',zipfile.ZIP_DEFLATED,compresslevel=4) as z:
+    for p in [dist/'Tavi.html',root/'Start-Tavi.cmd',root/'Start-Tavi.command',root/'README.md']:
+        z.write(p,p.name)  # Keeps the launcher's executable bit for macOS.
+print('Built dist/Tavi.html and dist/Tavi.zip')

@@ -1,0 +1,63 @@
+label	polarity	text
+Frustration	-	I swear this compiler hates me.
+Frustration	-	Bro why does my code keep throwing the same exception.
+Frustration	-	I'm losing my patience with this webpack config.
+Frustration	-	It's been three hours and the tests still won't pass.
+Frustration	-	This is beyond annoying.
+Frustration	-	I am at my wits' end with this database migration.
+Frustration	-	Why on earth is the button not clickable?
+Frustration	-	Fantastic, the docs are wrong again.
+Frustration	-	I give up, nothing makes this work.
+Frustration	-	I'm tearing my hair out over this race condition.
+Frustration	-	Your suggestion broke everything.
+Frustration	-	Come on, just compile already.
+Disappointment	-	I really thought I nailed the interview, but they rejected me.
+Disappointment	-	My app got one star reviews.
+Disappointment	-	I'm kind of heartbroken the startup didn't work out.
+Disappointment	-	The professor said my thesis needs a full rewrite.
+Disappointment	-	I put so much into this and nobody used it.
+Disappointment	-	Sadly my pull request was closed without review.
+Disappointment	-	I wish I had started earlier.
+Disappointment	-	It's not as fast as the benchmark promised.
+Disappointment	-	I feel let down by the course.
+Disappointment	-	The results are a bit underwhelming.
+Disappointment	-	I didn't get the internship.
+Disappointment	-	My score dropped compared to last time.
+Urgency	0	Need a fix in the next five minutes.
+Urgency	0	Quick, how do I undo a git push?
+Urgency	-	Prod is on fire, what do I check first?
+Urgency	0	I'm in the exam room, give me the formula now.
+Urgency	0	Please hurry, the stream starts soon.
+Urgency	0	Deadline is at midnight and I still need tests.
+Urgency	0	ASAP: rollback steps for the last deploy.
+Urgency	0	Answer fast, I only have a minute.
+Urgency	0	Can you respond right away?
+Urgency	0	We have to submit by 9 tomorrow.
+Urgency	-	The server is down for every customer.
+Urgency	0	Short answer please, the meeting already started.
+Excitement	+	We just hit a thousand users!
+Excitement	+	This new framework is so fun to use.
+Excitement	+	I'm super excited for the launch tomorrow.
+Excitement	+	Yay, my first open source contribution got merged!
+Excitement	+	This solution is beautiful.
+Excitement	+	Can't believe it actually worked, amazing!
+Excitement	+	I love working on this project.
+Excitement	+	Woohoo, the tests are all green!
+Excitement	+	I'm thrilled you showed me this trick.
+Excitement	+	That was awesome, what else can it do?
+Excitement	+	I'm proud of how clean this code turned out.
+Excitement	+	It took forever, but we finally shipped it!
+Neutral	0	How do I center a div?
+Neutral	0	What's the difference between TCP and UDP?
+Neutral	0	Can you explain what this error means?
+Neutral	0	Write unit tests for the parser.
+Neutral	0	Refactor this function to use async await.
+Neutral	0	What happens when a promise is rejected?
+Neutral	0	Show me how to read a CSV file in Python.
+Neutral	0	Is it better to use a map or an object here?
+Neutral	0	Explain how exceptions propagate in Java.
+Neutral	0	Can you suggest a name for this project?
+Neutral	0	Describe the bug report format we should use.
+Neutral	0	Give me an overview of sorting algorithms.
+Neutral	0	What is the meaning of frustration in this poem?
+Neutral	0	Take your time, but could you check the schema?

@@ -191,6 +191,8 @@ async function begin(calibrate = false) {
     t.node.connect(t.gain);
 
     recordingUI(t);
+    // Warm up the recognizer while the person speaks.
+    if (!calibrate) prepare().catch(() => {});
     t.timer = setTimeout(() => {
       if (capture === t) finish();
     }, 25500);
@@ -216,11 +218,32 @@ function bytes(id) {
   for (let j = 0; j < buf.length; j++) buf[j] = raw.charCodeAt(j);
   return buf;
 }
+// Decode the embedded runtime and model once per page, not once per take.
+// The model and compiled module hold no user data; audio still gets a fresh worker.
+let runtime = null;
+function prepare() {
+  if (!runtime) {
+    runtime = (async () => {
+      const module = await WebAssembly.compile(bytes("binary"));
+      const ready = {
+        module,
+        weights: bytes("weights"),
+        url: URL.createObjectURL(
+          new Blob([bytes("workerJS")], { type: "text/javascript" }),
+        ),
+      };
+      // Release about 47 MB of base64 text now that it is decoded.
+      for (const id of ["binary", "weights", "workerJS"]) $(id).textContent = "";
+      return ready;
+    })();
+    runtime.catch(() => (runtime = null));
+  }
+  return runtime;
+}
 function endWorker() {
   if (!job) return;
   clearTimeout(job.timer);
   job.worker?.terminate();
-  if (job.url) URL.revokeObjectURL(job.url);
   job = null;
 }
 function transcribe(audio, cur) {
@@ -234,36 +257,31 @@ function transcribe(audio, cur) {
       "Offline transcription failed. Try a shorter take in desktop Chrome or Edge, or type your message. No audio was sent.",
     );
   }
-  try {
-    j.url = URL.createObjectURL(
-      new Blob([bytes("workerJS")], { type: "text/javascript" }),
-    );
-    const worker = (j.worker = new Worker(j.url, { type: "classic" }));
-    worker.onerror = failed;
-    worker.onmessage = ({ data }) => {
-      if (job !== j) return;
-      if (data.failed) return failed();
-      endWorker();
-      const text = data.text.trim();
-      if (!text || !/[a-z0-9]/i.test(text) || /^\[.*\]$/.test(text)) {
-        render();
-        notify(
-          "No clear words were recognized. Record another take or type instead.",
-        );
-        return;
-      }
-      message(text, cur, "voice", data.uncertain);
-    };
-    j.timer = setTimeout(failed, 90000);
-    const wasm = bytes("binary"),
-      weights = bytes("weights");
-    worker.postMessage({ audio, wasm, weights }, [
-      audio.buffer,
-      wasm.buffer,
-      weights.buffer,
-    ]);
-  } catch {
-    if (audio.byteLength) audio.fill(0);
-    failed();
-  }
+  j.timer = setTimeout(failed, 90000);
+  prepare()
+    .then(({ module, weights, url }) => {
+      if (job !== j) return audio.fill(0);
+      const worker = (j.worker = new Worker(url, { type: "classic" }));
+      worker.onerror = failed;
+      worker.onmessage = ({ data }) => {
+        if (job !== j) return;
+        if (data.failed) return failed();
+        endWorker();
+        const text = tidyTranscript(data.text);
+        if (!text || !/[a-z0-9]/i.test(text)) {
+          render();
+          notify(
+            "No clear words were recognized. Record another take or type instead.",
+          );
+          return;
+        }
+        message(text, cur, "voice", data.uncertain, -1, data.heard);
+      };
+      // The weights are copied, not transferred, so the next take can reuse them.
+      worker.postMessage({ audio, module, weights }, [audio.buffer]);
+    })
+    .catch(() => {
+      if (audio.byteLength) audio.fill(0);
+      failed();
+    });
 }
