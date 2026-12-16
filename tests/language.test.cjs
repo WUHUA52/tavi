@@ -62,7 +62,6 @@ assert.notDeepEqual(
   analyze("I hate it", withLevel(-22)).percentages,
 );
 assert.equal(analyze("constructor __proto__ toString").tokens.length, 3);
-console.log("Language, gain invariance, token and range checks passed.");
 assert.equal(analyze("We have to submit it by 5").winner, "Urgency");
 assert.equal(analyze("Today is Monday").winner, "Neutral");
 assert.equal(analyze("Define frustration").winner, "Neutral");
@@ -72,3 +71,18 @@ assert.equal(
   "Excitement",
 );
 assert.equal(analyze("This looks like a file.").points, 0);
+for (const text of [
+  "I need it fixed",
+  "Please get this fixed",
+  "I want this solved",
+  "My loop is still broken and I need it fixed right now.",
+]) {
+  assert.equal(analyze(text).percentages[3], 0, text);
+}
+assert.equal(analyze("I finally fixed it!").winner, "Excitement");
+assert.equal(analyze("This isn’t what I expected.").winner, "Disappointment");
+assert.equal(analyze("That's not what we asked for.").winner, "Disappointment");
+assert.ok(analyze("The answer isn't right").points < 0);
+assert.equal(analyze("I'm disappointed with the lack of urgency").percentages[2], 0);
+assert.equal(analyze("I need it fixed right now").winner, "Urgency");
+console.log("Language, contextual phrases, gain invariance, token and range checks passed.");
