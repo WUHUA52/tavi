@@ -4,7 +4,7 @@ Tavi is a local English voice-prompt experiment for students and developers. Spe
 
 ## Run the downloaded demo
 
-Open **Tavi.html** directly in a current desktop version of Chrome or Edge. On Windows you can also extract the whole ZIP and open **Start-Tavi.cmd** for a browser app window. No server, account or key is required. It also works disconnected from the internet. A file preview can block microphone permission.
+Open **Tavi.html** directly in a current desktop version of Chrome or Edge. For a browser app window, extract the whole ZIP and open **Start-Tavi.cmd** on Windows or **Start-Tavi.command** on macOS. The first time on macOS, Control-click the launcher and choose Open, because it is not signed. No server, account or key is required. It also works disconnected from the internet. A file preview can block microphone permission.
 
 1. Try **Mixed emotions** or **Type instead** for a quick look. Change "good" to "not good" to see how negation changes scoring.
 2. Choose **Record prompt**, allow microphone access, and speak in English. Pause for 1.4 seconds or select **Stop & analyze**. A take ends after 25 seconds. Escape cancels it. Settings lets you disable automatic pause detection.
@@ -33,9 +33,12 @@ Use Python 3.9+ for the build and Node 20+ for the test suite. Run these command
 ```sh
 python build.py
 node tests/language.test.cjs
+node tests/evaluate.cjs dev --failures
 ```
 
-The first build retrieves the pinned single-threaded WebAssembly package, quantized Whisper tiny.en model and VADER text file. It verifies SHA-256 before use. The build uses only the Python standard library. After the three assets are available in .assets the build can run offline. Distributable files appear in dist. No recordings or weights are committed.
+`tests/evaluate.cjs` scores the rules against hand-labeled prompts in `tests/eval`. Read `tests/eval/README.md` before changing rules. GitHub Actions runs the build, both test suites and the browser test on every pull request.
+
+The first build retrieves the pinned single-threaded WebAssembly package, quantized Whisper tiny.en model and VADER text file. It verifies SHA-256 before use. The build uses only the Python standard library. After the three assets are available in .assets the build can run offline. Distributable files appear in dist: Tavi.html and Tavi.zip with both launchers. No recordings or weights are committed.
 
 The optional browser test needs Python Playwright, Chromium and an FFmpeg build with the flite filter. It synthesizes two short prompts in a temporary directory, uses a simulated microphone with the network disabled and checks that the app stops the mic and clears session state.
 
@@ -54,6 +57,8 @@ Set CHROMIUM_PATH to use an existing Chromium executable. No test requires a rea
 | src/language.js | Word scoring, context rules and four-channel fusion |
 | src/app.js, src/examples.js | Prompt adaptation, samples and controls |
 | src/layout.html, src/style.css, src/orb.css | Interface and network restrictions |
+| tests/ | Rule regression tests, the labeled evaluation set and the offline browser test |
+| Start-Tavi.cmd, Start-Tavi.command | Windows and macOS launchers for a browser app window |
 | licenses/ | Third-party notices, data provenance and modifications |
 
 Next evaluation priority is testing naturally spoken prompts against speaker-reported labels with volunteers who choose to participate. Keep real recordings and private prompts outside version control.

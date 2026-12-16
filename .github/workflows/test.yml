@@ -1,0 +1,46 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # The three pinned assets are SHA-256 checked by build.py; cache them by that script.
+      - uses: actions/cache@v4
+        with:
+          path: .assets
+          key: assets-${{ hashFiles('build.py') }}
+      - run: python build.py
+      - run: node tests/language.test.cjs
+      - run: node tests/evaluate.cjs dev --min=0.95
+      - run: node tests/evaluate.cjs holdout
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: .assets
+          key: assets-${{ hashFiles('build.py') }}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
+      - run: python build.py
+      - run: python tests/browser.py
