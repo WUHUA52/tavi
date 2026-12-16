@@ -7,6 +7,17 @@ Runtime is the single-threaded WebAssembly build of whisper.cpp shipped by
 The build replaces import.meta.url and removes the ES module export for local file compatibility.
 https://github.com/mybigday/whisper.node
 https://github.com/ggml-org/whisper.cpp
+The sentence model is sentence-transformers/all-MiniLM-L6-v2 (Apache License 2.0), revision
+1110a243fdf4706b3f48f1d95db1a4f5529b4d41. The build converts its weights to 8-bit integers with
+one scale per row, drops the pooler and keeps 256 positions; Tavi runs it in plain JavaScript.
+https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
+Its emotion head is a linear layer trained by Tavi on the GoEmotions training split (Apache
+License 2.0, google-research commit 2adf640a14f11025ae5a9d0ec493b78530d276d3) and Tavi's own
+development prompts. Changes include mapping anger and annoyance to frustration, disappointment
+and sadness to disappointment, excitement and joy to excitement, and dropping other categories.
+Demszky et al. (2020), GoEmotions: A Dataset of Fine-Grained Emotions, ACL.
+https://github.com/google-research/google-research/tree/master/goemotions
+No GoEmotions comments are included.
 Word scores use a filtered, reformatted and rescaled subset of VADER with original context rules.
 C. J. Hutto & Eric Gilbert (2014), VADER, ICWSM.
 https://github.com/cjhutto/vaderSentiment

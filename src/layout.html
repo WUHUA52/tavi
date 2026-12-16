@@ -29,6 +29,7 @@
 <article id="breakdown" class="card">
 <div class="row"><h2>Message breakdown</h2><button class="link" id="why">How it works</button></div>
 <p class="micro" id="source"></p>
+<p class="micro" id="confidence"></p>
 <div id="scores"></div>
 <div class="row"><div class="micro">Select a bar to see its cues.</div><button id="correct" class="link">Correct tone</button></div>
 <div id="fixes" hidden></div>
@@ -58,9 +59,11 @@
 <label>Use calibrated voice cues <input type="checkbox" autocomplete="off" id="blend" checked></label>
 <h3>What you said</h3><p>Whisper tiny.en transcribes speech on this device after each take. Always check the transcript. Fast speech, accents, technical terms and background noise can change what it hears. English is the only supported language here.</p>
 <p>Each recognized word gets −10 to +10 based on an English word list and context rules. Modifiers such as “not” can score zero while changing a nearby word. Unrecognized words default to zero. In a sentence with “but”, the words before it count half. Problem words in a plain question, such as “errors” in “How do I handle errors?”, are treated as topics.</p>
+<p>A small sentence model (all-MiniLM-L6-v2, run on this device) also reads the whole message, which helps with phrasing the word list does not know, such as “doing my head in”. It adds evidence for frustration, disappointment or excitement only when it finds that emotion clearly more likely than a neutral reading. Urgency comes from the word rules alone.</p>
 <h3>How it sounded</h3><p>Choose Calibrate voice to include changes in your pitch, rhythm and voice quality. Volume alone gets no vote. The mic still uses sound level to tell when you start and stop. Record in the same room at the same distance.</p>
 <h3>What a strength means</h3><p>Each bar shows how much evidence for one signal the message contains, from None through Weak and Moderate to Strong. A request can be urgent and excited at the same time, because the four signals are independent. Open a bar to see its score out of 100 and the words behind it. These are experimental indicators, not probabilities or measurements of your feelings.</p>
-<p>Related phrases add evidence. A calibrated voice can add up to 22 points per bar. Sarcasm, quotations, transcription errors and context can fool the model. Correct tone sets the response style for this take and teaches a voice example for the session if calibrated. The original scores stay visible.</p>
+<p>Confidence says how far to trust the label, not how strong the feeling is. It is high when the word rules and the sentence model reach the same reading, and low when they disagree, when only one of them sees an emotion, when two signals are close or when the recognizer was unsure of a word. In the project’s tests, high-confidence readings matched the expected label far more often than low-confidence ones, but both can be wrong.</p>
+<p>Related phrases add evidence. The sentence model can add up to 50 points per bar and a calibrated voice up to 22. Sarcasm, quotations, transcription errors and context can fool the model. Correct tone sets the response style for this take and teaches a voice example for the session if calibrated. The original scores stay visible.</p>
 <h3>Privacy</h3><p>Use your own voice. The mic turns off before recognition starts. Audio is processed in memory, then discarded. The current message, baseline and optional corrections stay in memory until you reset or close this tab. No sign-in, tracker, upload, app history or cloud fallback. Browser permissions, extensions and operating system features are outside Tavi’s control.</p>
 <p>Adaptation changes the prompt locally. No message is sent to an assistant. Sample replies are scripted.</p>
 <details><summary>Models, data and licenses</summary><pre><!--NOTICES--></pre></details>

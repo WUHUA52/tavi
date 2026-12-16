@@ -103,9 +103,25 @@ function clearView() {
   $("draft").value = "";
   $("fixes").hidden = true;
 }
+// The sentence model (about 23 MB) is decoded on first use and kept for the session.
+// If it cannot load, Tavi falls back to the word rules and says so in the breakdown.
+let encoder = null,
+  encoderFailed = false;
+function sentenceReading(text) {
+  if (encoderFailed || !text.trim()) return null;
+  try {
+    encoder ||= createEncoder(bytes("encoder"));
+    $("encoder").textContent = "";
+    return sentenceProbabilities(encoder.embed(text));
+  } catch (error) {
+    encoderFailed = true;
+    console.error("Sentence model unavailable", error);
+    return null;
+  }
+}
 function message(text, cur, kind, uncertain = false, sample = -1, heard = null) {
   const voice = $("blend").checked ? voiceEvidence(cur, ref, taught) : null;
-  const result = analyze(text, voice);
+  const result = analyze(text, voice, sentenceReading(text));
   if (!result.tokens.length) {
     notify("Enter a few words to analyze.");
     return;
@@ -179,7 +195,8 @@ function drawScores(result) {
     const cues = result.tokens
       .filter((t) => t.cues[i] > 0)
       .sort((a, b) => b.cues[i] - a.cues[i]);
-    const voiceAdd = v - Math.round(100 * result.signals[i]);
+    const modelAdd = Math.round(100 * result.words[i]) - Math.round(100 * result.signals[i]),
+      voiceAdd = v - Math.round(100 * result.words[i]);
     const phrases = [...new Set(cues.map((t) => t.word))]
       .slice(0, 5)
       .map((w) => "“" + w + "”")
@@ -189,6 +206,7 @@ function drawScores(result) {
       v +
       " of 100 · " +
       (phrases ? "Word cues from " + phrases : "No matching word cues") +
+      (modelAdd > 0 ? " · Sentence model added " + modelAdd + " points" : "") +
       (result.voice ? " · Voice added " + voiceAdd + " points" : "");
     detail.hidden = true;
     const reveal = button("", null, "evidence");
@@ -287,6 +305,11 @@ function render() {
         ? second + " also came through."
         : "The strongest signal in your message.";
   const doubt = doubtful(r.tokens);
+  const trust = doubt
+    ? { level: "Low", reason: "The recognizer was unsure about “" + doubt.word + "”." }
+    : r.confidence;
+  if (trust.level === "Low" && !last.chosen && !doubt && !last.uncertain)
+    description = trust.reason + " Correct the tone if this reading is wrong.";
   if (doubt)
     description =
       "The recognizer was unsure about “" +
@@ -302,14 +325,16 @@ function render() {
       ? "Scoring is hidden. You can still review the transcript."
       : description,
   );
+  const basis = r.sentence ? "Words and sentence model" : "Words only";
   txt(
     "source",
     r.voice
-      ? "Language + calibrated delivery"
+      ? basis + " with calibrated delivery"
       : last.cur && !ref
-        ? "Words only · Calibrate to include delivery"
-        : "Words only",
+        ? basis + " · Calibrate to include delivery"
+        : basis,
   );
+  txt("confidence", "Confidence " + trust.level.toLowerCase() + " · " + trust.reason);
   txt("transcript", last.text);
   txt("edit", last.cur ? "Edit transcript" : "Edit text");
   if (!hiddenTone) {

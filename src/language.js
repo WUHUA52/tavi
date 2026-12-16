@@ -343,7 +343,8 @@ function language(text) {
     focus = 1,
     priorCue = false,
     sawContrast = false,
-    conceding = false;
+    conceding = false,
+    expecting = false;
   for (const [i, t] of tokens.entries()) {
     const k = t.key,
       prev = tokens[i - 1],
@@ -358,6 +359,7 @@ function language(text) {
       recent = [];
       priorCue = false;
       conceding = false;
+      expecting = false;
     }
     if (newSentence) {
       focus = 1;
@@ -437,6 +439,14 @@ function language(text) {
       value = -value * 0.72;
       why += " · negation";
     }
+    // "I thought I would be happy": praise inside an unmet expectation describes what did
+    // not happen, so it reads as mild disappointment rather than a positive feeling.
+    if (expecting && value > 0) {
+      cues = [0, 0.45 * clamp(value / 6), 0, 0];
+      value = -Math.max(1, Math.round(value / 3));
+      why += " · expected, not realized";
+    }
+    if (why === "Past expectation, possibly unmet") expecting = true;
     if (intensity !== 1 && (value || cues.some(Boolean))) why += intensity > 1 ? " · stronger emphasis" : " · softened";
     t.score = clamp(Math.round(value * intensity), -10, 10) || 0;
     t.why = why;
@@ -536,10 +546,29 @@ function voiceEvidence(cur, ref, taught) {
   if (match) evidence = channels.map((x) => (x === match ? 1 : 0));
   return { d, evidence, match, pitch, width, rate };
 }
-function analyze(text, voice) {
+// Probabilities over the sentence model's classes (Frustration, Disappointment, Excitement,
+// Neutral) from an encoder embedding and the trained head in head.js.
+function sentenceProbabilities(embedding) {
+  const z = sentenceHead.weights.map((w, c) => w.reduce((s, v, i) => s + v * embedding[i], sentenceHead.bias[c]));
+  const top = Math.max(...z),
+    e = z.map((v) => Math.exp(v - top)),
+    total = e.reduce((a, b) => a + b);
+  return e.map((v) => v / total);
+}
+// The sentence model reads the whole message; Urgency is left to the word rules.
+const modelChannels = ["Frustration", "Disappointment", "Excitement", "Neutral"];
+function analyze(text, voice, sentence = null) {
   const data = language(text);
+  // The sentence model adds evidence only by how much more likely it finds an emotion than a
+  // neutral reading, at half weight. This setting improved held-out prompts without adding
+  // false emotion to independently labeled neutral text (tests/eval/README.md).
+  const model = channels.map((name) => {
+    const i = modelChannels.indexOf(name);
+    return sentence && i >= 0 ? 0.5 * Math.max(0, sentence[i] - sentence[3]) : 0;
+  });
+  const words = data.signals.map((v, i) => 1 - (1 - v) * (1 - model[i]));
   // Strong explicit words retain their meaning. Voice can add at most 22 points.
-  const percentages = data.signals.map((v, i) =>
+  const percentages = words.map((v, i) =>
     Math.round(100 * clamp(v + (1 - v) * (voice?.evidence[i] || 0) * 0.22)),
   );
   const top = Math.max(...percentages);
@@ -547,5 +576,38 @@ function analyze(text, voice) {
     .map((v, i) => i)
     .sort((a, b) => percentages[b] - percentages[a]);
   const winner = top < 20 ? "Neutral" : channels[rank[0]];
-  return { ...data, percentages, rank, winner, voice };
+  const result = { ...data, model, words, sentence, percentages, rank, winner, voice };
+  result.confidence = confidence(result);
+  return result;
+}
+// How far to trust the label, from whether two independent readings agree. On validation
+// prompts and GoEmotions dev comments, agreeing readings matched the label about 82% of the
+// time and the others 30–60% (tests/eval/README.md). It is not a probability.
+function confidence(r) {
+  const top = Math.max(...r.signals),
+    rules = top < 0.2 ? "Neutral" : channels[r.signals.indexOf(top)],
+    second = channels[r.rank[1]].toLowerCase(),
+    margin = r.percentages[r.rank[0]] - r.percentages[r.rank[1]];
+  if (!r.sentence) return { level: "Medium", reason: "Only the word rules were used." };
+  const model = modelChannels[r.sentence.indexOf(Math.max(...r.sentence))];
+  if (r.winner === "Urgency")
+    return margin >= 20
+      ? { level: "Medium", reason: "Urgency comes from time words alone. The sentence model does not judge urgency." }
+      : { level: "Low", reason: "Urgency and " + second + " are close." };
+  if (r.winner !== "Neutral" && margin < 10)
+    return { level: "Low", reason: r.winner + " and " + second + " are close." };
+  if (rules === r.winner && model === r.winner)
+    return {
+      level: "High",
+      reason:
+        r.winner === "Neutral"
+          ? "The word rules and the sentence model both find no strong emotion."
+          : "The word rules and the sentence model agree.",
+    };
+  if (rules !== r.winner && model !== r.winner)
+    return { level: "Low", reason: "The reading comes mostly from the voice." };
+  if (rules === "Neutral") return { level: "Low", reason: "Only the sentence model reads " + model.toLowerCase() + " here." };
+  if (model === "Neutral")
+    return { level: "Low", reason: "Only the word rules read " + rules.toLowerCase() + ". The sentence model reads it as neutral." };
+  return { level: "Low", reason: "The word rules read " + rules.toLowerCase() + ", the sentence model " + model.toLowerCase() + "." };
 }
