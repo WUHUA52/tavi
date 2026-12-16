@@ -7,7 +7,7 @@ function group(words, value, fr = 0, di = 0, ur = 0, ex = 0) {
     dictionary.set(word, { value, cues: [fr, di, ur, ex] });
 }
 group(
-  "the a an that which this it to is are be do did am and of in of up down now again today tonight out on just kind most only if as then for about will can would should you i my me your they we i'm it's i've i’m i'd he's she's yes okay ok oh what when how why with want need let please show help tell find give make explain tell check get put use set run code bugfix debug read write file windows commit push pull stack object null false true final test tests try catch default drop deadlock kill terminate process stop start criticality class python java script git merge branch main loop array list index grade project assignment lecture exam question answer solve update solution issue problem point step time working work works prompt high low change changes output returns return empty honestly",
+  "the a an that which this it to is are be do did am and of in of up down now again today tonight out on just most only if as then for about will can would should you i my me your they we i'm it's i've i’m i'd he's she's yes okay ok oh what when how why with want need let please show help tell find give make explain tell check get put use set run code bugfix debug read write file windows commit push pull stack object null false true final test tests try catch default drop deadlock kill terminate process stop start criticality class python java script git merge branch main loop array list index grade project assignment lecture exam question answer solve update solution issue problem point step time working work works prompt high low change changes output returns return empty honestly",
   0,
 );
 group(
@@ -171,6 +171,142 @@ function isPivot(k, before, after) {
   return pivots.has(k);
 }
 
+// Ignore conversational lead-ins when finding the actual question ("Well, like,
+// how do I handle errors?"). Keep each token for display and Whisper alignment.
+const openers = words("well so right okay ok actually basically anyway honestly look listen now yeah");
+const clauseStarts = words("i i'm i've we we're they it's let's there there's this that can't don't didn't isn't aren't am what's why's how's");
+const startsThought = (k) => asks.has(k) || clauseStarts.has(k) || openers.has(k) || k === "like";
+function markLeadIns(text, tokens, sentence) {
+  const keys = sentence.keys, start = sentence.last - keys.length + 1;
+  const pause = (i) => /[,—–]/.test(text.slice(tokens[i].end, tokens[i + 1].start));
+  let j = 0;
+  while (j + 1 < keys.length) {
+    const i = start + j, k = keys[j], next = keys[j + 1];
+    if (/^(?:um+|uh+|erm+|hmm+)$/.test(k)) {
+      tokens[i].lead = "Spoken hesitation";
+    } else if (((k === "i" && next === "mean") || (k === "you" && next === "know")) &&
+        j + 2 < keys.length && (pause(i + 1) || startsThought(keys[j + 2]))) {
+      tokens[i].lead = tokens[i + 1].lead = k === "i" ? "Introduces a clarification" : "Conversational aside";
+      j++;
+    } else if ((k === "like" || openers.has(k)) && (pause(i) || startsThought(next))) {
+      if (k === "right" && next === "now") break;
+      if (k === "like" && !pause(i) && (/^(?:this|that)$/.test(next) ||
+          (/^(?:i|we|they|you)$/.test(next) && /^(?:said|told|did|mentioned)$/.test(keys[j + 2])))) break;
+      tokens[i].lead = k === "like" ? "Conversational filler introducing a thought" : "Introduces the next thought";
+    } else break;
+    j++;
+  }
+  sentence.first = keys[j];
+}
+
+const exampleNouns = words(
+  "languages tools apps things words phrases frameworks libraries sites numbers files programs problems editors games animals fruits",
+);
+const comparisonWords = words(
+  "was were am is are be being it's that's i'm you're he's she's they're not act acts work works runs run made make behaves behave more less just exactly much nothing something anything it this that them",
+);
+const requestVerbs = words("just please not actually help make fix tell explain show give try stop check do run write send read use understand");
+const spokenNumbers = words(
+  "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety half",
+);
+
+// A real preference keeps its lexical score so negation and emphasis still apply.
+// Other readings supply a neutral explanation instead of VADER's positive “like”.
+function likeContext(c) {
+  const left = c.recent.join(" ");
+  if (/\b(?:would|(?:i|we|they|you|he|she)'d)(?: really| you| we| they)?$/.test(left))
+    return "A wish, offer or polite request";
+  if (/\b(?:can|could|will) you$/.test(left) && requestVerbs.has(c.after))
+    return "Conversational filler in a request";
+  if (/\b(?:do|did|don't|didn't|wouldn't) you(?: even| really| actually| still)?$/.test(left))
+    return "Asks about someone’s preference";
+  if (/\b(?:look|sound|feel|seem|smell|taste)(?:s|ed|ing)?$|\bfelt$/.test(left))
+    return "Describes a similarity or impression";
+  if (/\b(?:don't|didn't|doesn't|wouldn't|(?:do|does|did|would|will|might) not|(?:want|wanted|used|trying) to)(?: really| actually| even)?$/.test(left))
+    return;
+  if (/^,\s*(?:really|just|actually|literally)\b/.test(c.ahead) ||
+      /^(?:don't|can't|didn't|need|want|think|feel|have|was|am|love|hate)$/.test(c.after) ||
+      /^\s+(?:really|just|actually|literally) (?:need|want|think|hate|love|can't|don't)\b/.test(c.ahead))
+    return "Conversational filler or pause";
+  if (/\b(?:i|we|you|they|people|users|students)(?: (?:really|actually|still|also|even|just|never|do|did|kinda|sorta|kind of|sort of))*$/.test(left))
+    return; // “I like you”, “I just like it”, “I like when ...”
+  if (/\b(?:kinda|sorta|kind of|sort of)$/.test(left)) return "Describes an approximate similarity";
+  if (/^\d/.test(c.after) || spokenNumbers.has(c.after) ||
+      /^[, ]*a (?:couple|minute|second|hundred|thousand|million|dozen)\b/.test(c.ahead))
+    return "Introduces an approximate amount";
+  if (/^(?:was|were|am|is|are|i'm|he's|she's|they're|we're|you're|goes)$/.test(c.before) &&
+      (/^[, ]*["“‘']/.test(c.ahead) || /^(?:wow|oh|hey|no|yeah|wait|okay|stop|i|i'm|what|why|how|do|did|can|could)$/.test(c.after)))
+    return "Introduces reported speech or a reaction";
+  if (exampleNouns.has(c.before))
+    return "Introduces an example";
+  if (/^(?:so|really|literally|actually|seriously)$/.test(c.after)) return "Conversational filler or pause";
+  if (comparisonWords.has(c.before) ||
+      /^(?:i|we|he|she|they|you)$/.test(c.after) ||
+      (!c.before && /^(?:a|an|the|this|that|my|your|most|other|any|before)$/.test(c.after)))
+    return "Compares two things";
+  if ((!c.before && c.closesClause) || startsThought(c.after) ||
+      /^(?:and|but|so|well|um|uh|can|could|to|even|then|because|please|about|for|in)$/.test(c.before))
+    return "Conversational filler or pause";
+}
+
+// Narrow readings for common words with a different meaning in student and
+// developer prompts. Leave unrecognized uses to the existing language rules.
+function localMeaning(c) {
+  const { k, before, after, ahead } = c;
+  if (k === "like") return likeContext(c);
+  if (/^(?:um+|uh+|erm+|hmm+)$/.test(k)) return "Spoken hesitation";
+  if (k === "well" && !before && (c.closesClause || startsThought(after))) return "Introduces the next thought";
+  if (k === "right") {
+    if (after === "now" || after === "away") return "Emphasizes timing";
+    if (/^(?:click|align|aligned|side|hand|arrow|here|there|next|after|before|join|margin)$/.test(after) ||
+        /^(?:turn|move|go|swipe|scroll|left|upper|lower|top|bottom)$/.test(before) ||
+        /\b(?:on|to|from|at) the right$/.test(c.context)) return "Direction, location or sequence";
+    if (!before && /^\s*\?/.test(ahead)) return "Asks for confirmation";
+  }
+  if (k === "just" && /^(?:now|finished|ran|saw|did|tried|started|got|found|happened|sent)$/.test(after))
+    return "Describes the recent past";
+  if (k === "just" && /^(?:one|a|the|this|show|give|tell|send|want|need|trying|explain|print|return)$/.test(after))
+    return "Narrows or softens a request";
+  if (k === "mean") {
+    if (before === "i" && (c.closesClause || clauseStarts.has(after))) return "Introduces a clarification";
+    if (/^(?:arithmetic|sample|calculate|find|compute|average)$/.test(before) ||
+        after === "squared" || before === "the" && (c.closesClause || after === "of")) return "A mathematical average";
+    if (/^(?:you|it|that|this|does|might|could)$/.test(before)) return "Asks about meaning";
+  }
+  if (k === "know" && before === "you" && c.closesClause && !/\b(?:do|did|don't|didn't) you know$/.test(c.context))
+    return "Conversational aside";
+  if (k === "even" && /^(?:numbers?|integers?|index|indices|parity|rows|columns)$/.test(after))
+    return "Describes parity";
+  if (k === "even" && /^(?:understand|know|try|work|working|possible|if|though|when|better|worse)$/.test(after))
+    return "Emphasizes an expectation or contrast";
+  if (k === "sure" && /^(?:make|making|made|not|never)$/.test(before)) return "A check or degree of certainty";
+  if (k === "well" && (before === "as" || /^(?:known|formed|defined)$/.test(after)))
+    return "Part of a descriptive or connecting phrase";
+  if (k === "now" && (before === "for" || after === "that")) return "Marks a transition or time period";
+  if (k === "fast" && (before === "how" || /^(?:fourier|forward|charging)$/.test(after))) return "Describes speed";
+  if (k === "fine" && /^(?:tune|tuning|tuned|grained|grain|detail|print)$/.test(after)) return "Describes precision";
+  if (k === "cool" && /^(?:down|off)$/.test(after)) return "Refers to cooling down";
+  if (k === "hard" && /^(?:drive|disk|reset|limit|coded|code|coding|link|copy|refresh)$/.test(after))
+    return "Part of a technical term";
+  if (k === "free" && /^(?:up|memory|space|tier|trial|software|version|plan|disk)$/.test(after))
+    return "Availability, cost or releasing resources";
+  if (k === "save" && (/^(?:as|file|it|changes|to)$/.test(after) || before === "click" ||
+      /^\s+(?:the|my|this|a) (?:file|page|project|code|changes|settings|image|document|output|data)\b/.test(ahead)))
+    return "Stores a file or changes";
+  if (k === "support" && (/^(?:add|enable|browser|platform|native)$/.test(before) ||
+      /^(?:multiple|async|windows|linux|macos|python|json|utf|html)$/.test(after))) return "Feature compatibility";
+  if ((k === "positive" || k === "negative") &&
+      /^(?:numbers?|integers?|sign|values?|index|indices|axis|correlation|zero|lookahead)$/.test(after))
+    return "A sign or mathematical property";
+  if (k === "clear" && /^(?:the |my |your |this )?(?:cache|screen|console|buffer|history|array|list)\b/.test(ahead.trimStart()))
+    return "Removes stored data or output";
+}
+
+function hedge(before, k) {
+  return (k === "kind" || k === "sort") &&
+    !/^(?:what|which|this|that|the|a|some|any|every|each|one|same|different)$/.test(before);
+}
+
 // Each rule reads the context of one word and returns
 // [score, frustration, disappointment, urgency, excitement, reason], or nothing.
 // The first rule that matches decides the word's base reading.
@@ -186,18 +322,23 @@ const rules = [
     if (invert.has(c.k) && c.k !== "no" && c.sawContrast && c.closesClause)
       return [-4, 0.3, 0.6, 0, 0, "Unmet outcome after a contrast"];
   },
+  function mismatch(c) {
+    // The unmet reference supplies the cue. “Nothing like a good book” has none.
+    if (c.k === "nothing" &&
+        /^\s+like (?:(?:what )?(?:i|we|you) (?:asked|wanted|expected|requested)|(?:the|our|my) (?:design|spec|mockup|reference|example|requirements|plan|original))\b/.test(c.ahead))
+      return [-4, 0.1, 0.45, 0, 0, "Differs from the expected result"];
+  },
+  function wordUse(c) {
+    const reason = c.lead || localMeaning(c);
+    if (reason) return [0, 0, 0, 0, 0, reason];
+    if (c.k === "kind" && /^\s+of (?:you|him|her|them|us|me) to\b/.test(c.ahead)) return;
+    if ((c.k === "kind" || c.k === "sort") && c.after === "of")
+      return [0, 0, 0, 0, 0, hedge(c.before, c.k) ? "Softens what follows" : "Describes a category"];
+  },
   function modifier(c) {
     if (c.pivot) return [0, 0, 0, 0, 0, "Signals a change of emphasis"];
     if (invert.has(c.k)) return [0, 0, 0, 0, 0, "Can reverse a nearby cue"];
     if (boost.has(c.k)) return [0, 0, 0, 0, 0, "Changes nearby intensity"];
-  },
-  function comparisonLike(c) {
-    if (
-      c.k === "like" &&
-      (["i", "we", "he", "she", "they", "you"].includes(c.after) ||
-        ["looks", "look", "sounds", "sound", "act", "feel", "feels", "something", "things", "just", "would"].includes(c.before))
-    )
-      return [0, 0, 0, 0, 0, "Comparison or request"];
   },
   function notOnly(c) {
     if (c.k === "only" && c.before === "not") return [0, 0, 0, 0, 0, "Context word"];
@@ -358,6 +499,7 @@ function sentencesOf(text, tokens) {
   }
   for (const s of list) {
     const tail = text.slice(tokens[s.last].end, tokens[s.last + 1]?.start ?? text.length);
+    markLeadIns(text, tokens, s);
     s.why = s.first === "why";
     s.request = tail.includes("?") || asks.has(s.first);
     s.lived = persistence.test(s.keys.join(" "));
@@ -387,12 +529,16 @@ function language(text) {
     const k = t.key,
       prev = tokens[i - 1],
       next = tokens[i + 1],
-      after = next?.key || "";
+      after = next?.sentence === t.sentence ? next.key : "";
     const sep = text.slice(prev?.end || 0, t.start),
       end = text.slice(t.end, next?.start ?? text.length);
     const newSentence = /[.!?;\n]/.test(sep);
     const pivot = isPivot(k, prev?.key || "", after);
-    if (/[.!?;,:\n]/u.test(sep) || pivot || k === "and") {
+    // A parenthetical “like” should not break “I don't, like, hate it”.
+    if (k === "like" && (after === "like" || (/^\s*[,—–]\s*$/.test(sep) && /^\s*[,—–]/.test(end))))
+      t.lead = "Conversational filler or pause";
+    const aside = (t.lead || prev?.lead) && /^\s*[,—–]\s*$/.test(sep);
+    if ((/[.!?;,:\n]/u.test(sep) && !aside) || pivot || k === "and") {
       recent = [];
       priorCue = false;
       conceding = false;
@@ -420,6 +566,7 @@ function language(text) {
         Math.max(0, value * 0.048),
       ];
     let why = known ? "Prompt vocabulary" : raw ? "VADER word rating" : "No polarity cue found";
+    if (k === "like") why = "Expresses a preference";
     let flip = recent.slice(-4).filter((w) => invert.has(w)).length % 2 === 1;
     // "I don't think it is good" negates the clause that follows the verb.
     if (!flip && /\b(?:don't|do not|didn't|never) (?:think|believe|suppose|guess|feel|expect)\b/.test(recent.join(" ")))
@@ -427,6 +574,7 @@ function language(text) {
     // "Nothing is better" is praise, not a negated comparison.
     if (k === "better" && recent.slice(-3).includes("nothing")) flip = false;
     let intensity = recent.slice(-2).reduce((p, w) => p * (boost.get(w) || 1), 1);
+    if (before === "of" && hedge(recent.at(-3), recent.at(-2))) intensity *= boost.get("kinda");
     function set(v, fr, di, ur, ex, reason) {
       value = v;
       cues = [fr, di, ur, ex];
@@ -436,6 +584,7 @@ function language(text) {
     }
     const c = {
       k,
+      lead: t.lead,
       before,
       after,
       context,
@@ -493,9 +642,10 @@ function language(text) {
     if (t.score < 0) priorCue = true;
     if (pivot && concession.has(k)) conceding = true;
     // Consume modifiers once and keep neutral fillers from carrying a negation too far.
-    recent.push(k);
+    if (!t.lead) recent.push(k);
     if (recent.length > 7) recent.shift();
-    if ((before === "not" && k === "only") || (flip && (t.base || t.cues.some(Boolean) || k === "rush" || k === "urgent")))
+    if ((before === "not" && k === "only") || (before === "nothing" && k === "like") ||
+        (flip && (t.base || t.cues.some(Boolean) || k === "rush" || k === "urgent")))
       recent = recent.map((x) => (invert.has(x) ? "" : x));
   }
   // Text before a contrast in the same sentence counts half ("It passed, but…").

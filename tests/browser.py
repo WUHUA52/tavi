@@ -102,6 +102,17 @@ def exercise(engine, path, sentence, expected):
         assert page.inner_text("#title") == "Mixed signals"
         assert page.locator(".signal strong").count() == 4
         page.click("#write")
+        page.fill("#draft", "Like, I like tools like this.")
+        page.click("#apply")
+        for index, reason in [(0, "filler"), (2, "preference"), (4, "example")]:
+            page.locator(".token").nth(index).click()
+            assert reason in page.inner_text("#explain").lower()
+        page.click("#edit")
+        page.fill("#draft", "like do you even understand stand")
+        page.click("#apply")
+        assert page.evaluate("last.result.percentages[3]") == 0
+        assert page.locator(".token").count() == 6
+        page.click("#write")
         page.fill("#draft", "No rush, this is not bad.")
         page.click("#apply")
         assert page.inner_text("#title") == "Neutral"
