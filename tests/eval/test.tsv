@@ -1,0 +1,201 @@
+label	polarity	text	tags	also
+Frustration	-	I'm at my wit's end with this installer.	vocab
+Frustration	-	This config is doing my head in.	vocab
+Frustration	-	I've restarted the server six times and it still hangs on boot.	implicit
+Frustration	-	Third hour on the same regex. Please just tell me what's wrong with it.	implicit
+Frustration	-	I'm so done with this package manager.	vocab
+Frustration	-	Why on earth does it say the file doesn't exist when it's right there?	implicit,negation
+Frustration	-	I'm fuming, the formatter rewrote my whole file again.	vocab
+Frustration	-	This is driving me up the wall.	vocab
+Frustration	-	Great, another merge conflict. Exactly what I needed today.	sarcasm
+Frustration	-	Oh wonderful, the update deleted my settings.	sarcasm
+Frustration	-	Love how the docs never mention this flag.	sarcasm,negation
+Frustration	-	Thanks a lot, the new version broke everything.	sarcasm
+Frustration	-	Oh sure, because restarting fixes everything.	sarcasm
+Frustration	-	I'm not angry, I just can't believe it's broken again.	negation
+Frustration	-	It's not even doing anything, it just sits there.	negation,implicit
+Frustration	-	None of these fixes make any difference.	negation
+Frustration	-	No matter what I change, the layout won't line up.	negation
+Frustration	-	Not again. The tests are red for no reason.	negation,implicit
+Frustration	-	um so it crashed again like the exact same way as before	spoken
+Frustration	-	okay this is the fourth time I'm asking why the tests time out	spoken,implicit
+Frustration	-	Ugh. Why is the cursor jumping around?	plain
+Frustration	-	I'm annoyed that the linter flags lines I didn't touch.	plain
+Frustration	-	This is infuriating, the upload fails at ninety nine percent every time.	plain
+Frustration	-	I'm losing patience with this login loop.	vocab
+Frustration	-	My code is fine, the compiler is just being ridiculous.	vocab
+Frustration	-	I've had it with these random timeouts.	vocab
+Frustration	-	Every single time I deploy, something else breaks.	implicit
+Frustration	-	I keep getting kicked out of the session and it's maddening.	vocab
+Frustration	-	This thing is so janky, the buttons only work half the time.	vocab
+Frustration	-	I want to throw my laptop out the window.	vocab,implicit
+Frustration	-	For the love of god, why does this return undefined?	vocab
+Frustration	-	I've read the error a hundred times and it still means nothing to me.	implicit
+Frustration	-	It worked fine until I updated, and now nothing loads.	implicit
+Frustration	-	I'm fed up with the build taking twenty minutes.	vocab
+Frustration	-	Stop suggesting the same fix, it didn't work the last three times.	implicit,negation
+Frustration	-	Seriously?	ambiguous
+Frustration	-	It's fine. It's totally fine.	ambiguous,sarcasm
+Frustration	-	I'm thrilled with the redesign, but the build keeps breaking and it's driving me nuts.	mixed	Excitement
+Frustration	-	I was really looking forward to this update, and now it keeps crashing on startup.	mixed	Disappointment
+Frustration	-	This is so annoying, I just want the tests to pass.	plain
+Disappointment	-	I'm gutted the talk got rejected.	vocab
+Disappointment	-	Kind of bummed that the conference got cancelled.	vocab
+Disappointment	-	The new laptop feels like a step backwards.	vocab,implicit
+Disappointment	-	I studied all week and still failed the quiz.	implicit
+Disappointment	-	My pull request got closed without a single comment.	implicit
+Disappointment	-	I really thought I'd get the internship.	implicit
+Disappointment	-	Sadly the results didn't replicate.	plain
+Disappointment	-	I'm not thrilled with how the logo came out.	negation
+Disappointment	-	It's not as good as the reviews made it sound.	negation
+Disappointment	-	I wouldn't call it a success.	negation
+Disappointment	-	The ending of the course felt so anticlimactic.	vocab
+Disappointment	-	My heart sank when I saw the grade.	vocab
+Disappointment	-	I'm a little deflated after the code review.	vocab
+Disappointment	-	Well, that was a waste of a Saturday.	implicit
+Disappointment	-	um yeah the demo didn't really go how I wanted	spoken,negation
+Disappointment	-	so they picked someone else for the role	spoken,implicit
+Disappointment	-	I was hoping for more than a two-line answer.	implicit
+Disappointment	-	The sequel was pretty meh compared to the first one.	vocab
+Disappointment	-	It's a shame the feature only works on Windows.	plain
+Disappointment	-	I feel like all that effort was for nothing.	implicit
+Disappointment	-	Nobody showed up to my workshop.	implicit,negation
+Disappointment	-	I'm sad that the old version is being discontinued.	plain
+Disappointment	-	The app looked promising, but it falls flat in practice.	vocab
+Disappointment	-	I'm happy for my friend, but I'm disappointed I didn't get in too.	mixed	Excitement
+Disappointment	-	The conference was great, but I'm bummed my talk wasn't recorded.	mixed,vocab	Excitement
+Disappointment	-	I love the new design, but it's a shame they removed dark mode.	mixed	Excitement
+Disappointment	-	Oh good, my essay got a C after all that work.	sarcasm
+Disappointment	-	Fantastic, my one week off and it rains every day.	sarcasm
+Disappointment	-	I guess I expected too much from the free plan.	implicit
+Disappointment	-	It works, technically, but it's nowhere near what I pictured.	vocab,negation
+Disappointment	-	The recruiter ghosted me after the final round.	vocab
+Disappointment	-	My favorite library just got abandoned.	implicit
+Disappointment	-	I'm kind of crushed they didn't like the prototype.	vocab
+Disappointment	-	We lost the hackathon by one point.	implicit
+Disappointment	-	Not the result I was going for, honestly.	negation
+Disappointment	-	I don't love the way the chart turned out.	negation
+Disappointment	-	The patch fixed one bug and introduced two more, which is pretty discouraging.	plain
+Disappointment	-	It's disheartening to see the same feedback every semester.	vocab
+Disappointment	-	Well, that's that then.	ambiguous
+Disappointment	-	Oh. I thought it would look different.	ambiguous
+Urgency	0	My flight boards in twenty minutes and I need to rebook the hotel.	implicit
+Urgency	0	Quick, what's the shortcut to undo a commit?	plain
+Urgency	0	I'm presenting in five, give me the one-line version.	vocab
+Urgency	0	Need this ASAP: convert these dates to ISO format.	plain
+Urgency	-	The checkout page is throwing errors and customers can't pay.	implicit,negation
+Urgency	0	I'm on the clock, just the command please.	vocab
+Urgency	0	Time's almost up on my quiz, which answer is right?	vocab
+Urgency	0	The client call starts any second, summarize this email.	implicit
+Urgency	0	This has to go out before midnight.	implicit
+Urgency	0	Fast answer please, I'm between classes.	plain
+Urgency	0	Our stand-up is in two minutes, what did I change yesterday?	implicit
+Urgency	-	The database is about to run out of disk space.	implicit
+Urgency	0	I've got a hard stop at three, can we wrap this up?	vocab
+Urgency	0	Crunch time: the report is due first thing tomorrow.	vocab
+Urgency	0	um quick one I'm about to go on stage how do I mirror my screen	spoken
+Urgency	0	hurry the taxi is outside what's the address format	spoken
+Urgency	-	The site keeps crashing and the launch is in an hour!	mixed	Frustration
+Urgency	+	I'm so excited, the interview is in ten minutes, any last tips?	mixed	Excitement
+Urgency	+	I can't wait for the launch, but I need the checklist in the next ten minutes.	mixed,negation	Excitement
+Urgency	0	Not much time left, just tell me which option to pick.	negation
+Urgency	0	I don't have time for the details, what's the bottom line?	negation
+Urgency	0	No time to explain, how do I roll back the release?	negation
+Urgency	0	Can't wait around on this one, the vendor needs an answer today.	negation,vocab
+Urgency	0	Please be brief, my battery is at two percent.	implicit
+Urgency	0	The bus leaves in five minutes, is the museum open on Mondays?	implicit
+Urgency	0	Submission closes at noon, help me trim this abstract.	implicit
+Urgency	-	Security just flagged a leaked key, what do I rotate first?	implicit
+Urgency	0	Short version only, I'm about to board.	plain
+Urgency	0	I need the answer before my boss walks in.	implicit
+Urgency	0	Time-sensitive: confirm the timezone for the 9am call.	vocab
+Urgency	0	Pronto, how do I mute everyone in this meeting?	vocab
+Urgency	0	Speed matters more than polish right now, just give me something that runs.	implicit
+Urgency	0	We're live in thirty seconds, is my mic on?	implicit
+Urgency	0	Last call for edits, anything wrong with this sentence?	vocab
+Urgency	-	My exam ends in ten minutes and I'm stuck on question four.	implicit
+Urgency	-	The patient handoff is in five minutes and the chart won't load.	implicit,negation
+Urgency	0	Before the store closes, what size battery does this remote take?	implicit
+Urgency	0	Need a quick yes or no, is this valid JSON?	plain
+Urgency	0	The timer's running, what's seven times eight?	implicit
+Urgency	0	I can't afford to wait on this, the contract expires tonight.	negation
+Excitement	+	I'm stoked, the prototype finally runs on my phone!	vocab
+Excitement	+	We got the grant!!	implicit
+Excitement	+	This is sick, the animation is so smooth.	vocab
+Excitement	+	I'm buzzing about the new job.	vocab
+Excitement	+	Chuffed to bits with how the essay turned out.	vocab
+Excitement	+	The demo went off without a hitch!	vocab
+Excitement	+	I nailed the interview.	vocab
+Excitement	+	Yesss, it compiled on the first go.	vocab
+Excitement	+	Holy cow, this is so much faster than before.	vocab
+Excitement	+	I'm over the moon about the results.	vocab
+Excitement	+	Not gonna lie, this turned out way better than I expected.	negation
+Excitement	+	I can't believe how well this works.	negation
+Excitement	+	Nothing has ever worked this smoothly for me.	negation
+Excitement	+	I'm not even mad, that's actually genius.	negation
+Excitement	+	This doesn't suck at all, I love it.	negation
+Excitement	+	um okay this is actually really cool can we add sound too	spoken
+Excitement	+	oh my gosh it worked it actually worked	spoken
+Excitement	+	I'm so pumped to show this to my team.	vocab
+Excitement	+	Our app just hit a thousand users!	implicit
+Excitement	+	The new feature is a total game changer.	vocab
+Excitement	+	I'm thrilled we shipped, even if a couple of features got cut.	mixed	Disappointment
+Excitement	+	The setup was a total pain, but now that it runs, I'm so excited.	mixed	Frustration
+Excitement	+	We launch tomorrow and I'm so excited, can you double-check the checklist quickly?	mixed	Urgency
+Excitement	+	It was a rough week, but we finally launched and I'm so happy.	implicit
+Excitement	+	Finally! The printer works.	implicit
+Excitement	+	This plugin is the bee's knees.	vocab
+Excitement	+	I just got into the program I applied to!	implicit
+Excitement	+	Wait, you can do that? That's incredible.	plain
+Excitement	+	I'm geeking out over this new keyboard.	vocab
+Excitement	+	Let's go, the benchmark doubled!	vocab
+Excitement	+	Our paper got accepted, I'm in shock.	vocab
+Excitement	+	Dude, this is fire.	vocab
+Excitement	+	I'm grinning like an idiot, the robot walked!	vocab
+Excitement	+	The garden finally bloomed and it looks unreal.	vocab
+Excitement	+	Woohoo, the refund came through!	vocab
+Excitement	+	I aced the final!	vocab
+Excitement	+	Honestly, this is the most fun I've had coding in years.	plain
+Excitement	+	Mind blown, I didn't know CSS could do that.	vocab,negation
+Excitement	+	No way. It actually worked?	ambiguous,negation
+Excitement	+	Can't stop smiling, the client loved it.	negation
+Neutral	0	How do I center a div?	ordinary
+Neutral	0	What's a good name for a variable that stores the user count?	ordinary
+Neutral	0	Convert 3 cups to milliliters.	ordinary
+Neutral	0	Whenever you get a chance, can you look at this query?	ordinary
+Neutral	0	Can you explain why this function throws an exception?	ordinary
+Neutral	0	Write an email asking my landlord to fix the heater.	ordinary
+Neutral	0	What's the capital of Australia?	ordinary
+Neutral	0	Translate "good morning" into Spanish.	ordinary
+Neutral	0	Explain the difference between anger and frustration for my psychology class.	ordinary
+Neutral	0	Write a poem about excitement.	ordinary
+Neutral	0	List three causes of the Great Depression.	ordinary,vocab
+Neutral	0	What does "fatal error" mean in a log file?	ordinary
+Neutral	0	Is it bad to commit node_modules?	ordinary
+Neutral	0	How long should I boil an egg?	ordinary
+Neutral	0	The meeting moved to Thursday.	ordinary
+Neutral	0	I'm using version 3.2 of the library.	ordinary
+Neutral	0	Okay, next question: how do sets work in JavaScript?	ordinary
+Neutral	0	um can you show me how to sort this by date	spoken
+Neutral	0	so basically I want the button on the left side	spoken
+Neutral	0	I'm not sure which database to pick, what are the trade-offs?	negation
+Neutral	0	It doesn't need to be perfect, just readable.	negation
+Neutral	0	Don't add comments to the code, I'll do that later.	negation
+Neutral	0	There's no rush on this one.	negation
+Neutral	0	Debug the kill switch in the emergency stop module.	ordinary
+Neutral	0	Generate test data with some failed payments and some successful ones.	ordinary
+Neutral	0	What's the hottest month in Phoenix?	ordinary
+Neutral	0	Explain how a deadlock happens.	ordinary
+Neutral	0	Rewrite this sentence to sound more excited.	ordinary
+Neutral	0	My cat is asleep on the keyboard.	ordinary
+Neutral	0	Can you make the urgent banner red?	ordinary
+Neutral	0	Fine, let's try the other approach.	ambiguous
+Neutral	+	That's interesting, tell me more about hash maps.	ordinary
+Neutral	+	Thanks, that answers my question.	ordinary
+Neutral	0	I'll be honest, I don't know much about Rust.	negation
+Neutral	0	What happens if the battery dies during an update?	ordinary
+Neutral	0	Set a reminder to call the dentist.	ordinary
+Neutral	0	Is this sentence grammatically correct: "Me and him went home"?	ordinary
+Neutral	0	Find the bug in this loop, it prints one extra line.	ordinary
+Neutral	0	I guess we could use a queue here, what do you think?	ordinary
+Neutral	0	Sure, whatever works.	ambiguous
