@@ -1,0 +1,67 @@
+label	polarity	text
+Frustration	-	For the love of god, why does npm install fail every time?
+Frustration	-	I keep getting a segfault and it's making me lose my mind.
+Frustration	-	The linter is complaining about everything and I'm over it.
+Frustration	-	You gave me the same broken code twice.
+Frustration	-	Wonderful, the tests are red again.
+Frustration	-	I've restarted it five times and it still hangs.
+Frustration	-	Why is this so hard? It should just be one line.
+Frustration	-	It compiles but nothing shows up on screen.
+Frustration	-	I'm so done with this CSS.
+Frustration	-	Not a single one of these suggestions worked.
+Frustration	-	Every time I fix one bug, two more appear.
+Frustration	-	This is the worst error message I've ever seen.
+Frustration	-	Stop telling me to restart, it doesn't help.
+Frustration	-	The deploy failed yet again.
+Frustration	-	Honestly this tool is useless.
+Disappointment	-	I was hoping for a cleaner solution.
+Disappointment	-	The final model only got 60 percent, which is a letdown.
+Disappointment	-	I'm bummed that the talk got rejected.
+Disappointment	-	Not quite what I was looking for.
+Disappointment	-	My code review went badly.
+Disappointment	-	I thought I understood pointers, but apparently not.
+Disappointment	-	The app looks nothing like the design.
+Disappointment	-	I spent all night on it and it still isn't good.
+Disappointment	-	It's a shame the API doesn't support this.
+Disappointment	-	I'm a little discouraged after that interview.
+Disappointment	-	I expected the update to fix more than it did.
+Disappointment	-	The grade was lower than I hoped.
+Urgency	0	I have a call in five minutes, give me the key point.
+Urgency	0	Need this asap.
+Urgency	-	The site is down and customers are waiting.
+Urgency	0	Submission closes at noon, can you look now?
+Urgency	0	Fast please, I'm presenting next.
+Urgency	0	I've got ten seconds, yes or no?
+Urgency	0	The exam is tomorrow, explain this quickly.
+Urgency	0	Right away please, the client is on the line.
+Urgency	0	We need a hotfix before the release tonight.
+Urgency	0	Time is running out, what's the one command I need?
+Urgency	0	Immediately revert the last commit.
+Urgency	0	This has to go out within the hour.
+Excitement	+	This is incredible, it runs ten times faster!
+Excitement	+	I passed!
+Excitement	+	We won the hackathon!
+Excitement	+	That explanation was perfect, it finally clicked.
+Excitement	+	I'm pumped to build the next feature.
+Excitement	+	Love it, let's add dark mode next.
+Excitement	+	Everything is green, ship it!
+Excitement	+	Whoa, I didn't know you could do that.
+Excitement	+	It was a rough week, but the launch went great.
+Excitement	+	I'm so happy the bug is finally fixed.
+Excitement	+	This is exactly what I wanted, thank you!
+Excitement	+	I'm looking forward to learning Rust.
+Neutral	0	What does git rebase do?
+Neutral	0	Rename this variable to userCount.
+Neutral	0	Can you explain the error handling in this file?
+Neutral	0	List three ways to sort an array.
+Neutral	0	How does garbage collection work?
+Neutral	0	Write a regex that matches an email address.
+Neutral	0	What is the capital of France?
+Neutral	0	Give me feedback on this paragraph.
+Neutral	0	Add a comment above this function.
+Neutral	0	Why might a request return a 404 error?
+Neutral	0	What's a good name for this class?
+Neutral	0	Translate this sentence into Spanish.
+Neutral	0	Not urgent, but could you review my pull request?
+Neutral	0	Explain the word disappointment to a child.
+Neutral	0	Check whether this loop handles an empty array.

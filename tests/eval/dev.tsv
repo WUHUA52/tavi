@@ -1,0 +1,133 @@
+label	polarity	text
+Frustration	-	This stupid loop keeps crashing and I have no idea why.
+Frustration	-	Why does this keep failing? I've tried everything.
+Frustration	-	I'm sick of this error showing up every time I run it.
+Frustration	-	It's not working again. What am I doing wrong?
+Frustration	-	Ugh, the build broke for the third time today.
+Frustration	-	This makes no sense, the test passed yesterday and now it fails.
+Frustration	-	I've been stuck on this bug for hours.
+Frustration	-	Nothing I try works.
+Frustration	-	How many times do I have to fix the same import error?
+Frustration	-	This is so annoying, the page won't load.
+Frustration	-	Seriously, why is this API returning null again?
+Frustration	-	I can't get this to compile no matter what I do.
+Frustration	-	The code still doesn't run.
+Frustration	-	I'm fed up with this config file.
+Frustration	-	Your last answer didn't work at all.
+Frustration	-	That fix made it worse.
+Frustration	-	This is ridiculous, the server crashed again.
+Frustration	-	Great, another merge conflict.
+Frustration	-	Oh perfect, now nothing works.
+Frustration	-	I love how it crashes every single time I click save.
+Frustration	-	All tests passed but the build failed.
+Frustration	-	I thought I had it, but it's broken again.
+Frustration	-	None of the tests pass.
+Frustration	-	I don't think this works at all.
+Frustration	-	Why won't this just work?
+Frustration	-	This error is driving me crazy.
+Frustration	-	I'm getting the same error over and over.
+Frustration	-	It worked yesterday but today it crashes on startup.
+Frustration	-	I hate this bug.
+Frustration	-	Thanks for nothing, it still fails.
+Frustration	-	It looks nice, but it doesn't work.
+Disappointment	-	I expected better from this library.
+Disappointment	-	I was really hoping this would work.
+Disappointment	-	That's not what I asked for.
+Disappointment	-	I'm disappointed with how the demo went.
+Disappointment	-	The results were underwhelming.
+Disappointment	-	I worked so hard on this and got a bad grade.
+Disappointment	-	Unfortunately the project didn't turn out the way I wanted.
+Disappointment	-	I'm a bit sad the feature got cut.
+Disappointment	-	I thought this would be faster, but it's not.
+Disappointment	-	It's fine I guess, just not what I hoped for.
+Disappointment	-	Honestly I'm let down by the results.
+Disappointment	-	I wasted a whole weekend on this approach.
+Disappointment	-	My presentation fell short.
+Disappointment	-	I'm not happy with my essay.
+Disappointment	-	The new version is worse than the old one.
+Disappointment	-	I hoped the model would be more accurate.
+Disappointment	-	I'm not very proud of this code.
+Disappointment	-	Sadly the experiment didn't show anything.
+Disappointment	-	I really wanted this to work, but it doesn't.
+Disappointment	-	It's okay, but I expected more.
+Disappointment	-	I failed the exam even though I studied.
+Disappointment	-	This isn't as good as I thought it would be.
+Disappointment	-	My team lost the hackathon.
+Disappointment	-	I don't think my code is good enough.
+Disappointment	-	I regret choosing this framework.
+Disappointment	-	I'm excited about this project, but I'm disappointed the demo failed.
+Urgency	0	I need this fixed in ten minutes.
+Urgency	0	Please answer quickly, my exam starts soon.
+Urgency	0	The deadline is tonight, help me finish this.
+Urgency	-	Production is down, we need a fix right now.
+Urgency	0	Can you help asap? The demo is in an hour.
+Urgency	0	I have to submit this by 5.
+Urgency	0	Quick question before my meeting starts.
+Urgency	0	Hurry, the server is running out of memory.
+Urgency	0	Give me the short answer, I'm out of time.
+Urgency	-	This is urgent: the payment page is down.
+Urgency	0	I only have two minutes left on the test.
+Urgency	0	Please send the fix immediately.
+Urgency	0	The assignment is due tomorrow morning.
+Urgency	0	We ship in thirty minutes, what's the fastest fix?
+Urgency	0	I need the answer now.
+Urgency	0	Can you explain this fast? Class starts in five minutes.
+Urgency	-	Emergency: the database is deleting rows.
+Urgency	0	Respond as soon as possible please.
+Urgency	0	Due today, can you check my code?
+Urgency	0	I need to finish this before midnight.
+Urgency	-	I'm frustrated, but this is urgent.
+Excitement	+	I finally got it working!
+Excitement	+	This is amazing, thank you so much!
+Excitement	+	I'm so excited to start this project.
+Excitement	+	Wow, that worked perfectly.
+Excitement	+	I love this new feature.
+Excitement	+	My tests passed on the first try!
+Excitement	+	I got an A on the assignment!
+Excitement	+	This is the best explanation I've ever read.
+Excitement	+	I can't wait to try this out.
+Excitement	+	That's brilliant, can we take it further?
+Excitement	+	I'm thrilled with how the demo turned out.
+Excitement	+	It works! You're awesome.
+Excitement	+	Nothing is better than seeing all green tests.
+Excitement	+	I'm really happy with this result.
+Excitement	+	Yes! The app finally deploys.
+Excitement	+	This is so cool, how else can I use it?
+Excitement	+	Awesome, the bug is gone.
+Excitement	+	I'm stoked about the hackathon tomorrow.
+Excitement	+	I was worried, but it turned out great.
+Excitement	+	The build failed at first, but now everything passes!
+Excitement	+	This was hard, but I'm proud of the result.
+Excitement	+	It's broken, but I'm excited to fix it.
+Neutral	0	How do I reverse a list in Python?
+Neutral	0	Explain what a closure is.
+Neutral	0	Can you check this function for errors?
+Neutral	0	What does the error message mean?
+Neutral	0	Write a test for this method.
+Neutral	0	Please explain this code.
+Neutral	0	Kill the process on port 3000.
+Neutral	0	How do I fix a merge conflict in git?
+Neutral	0	What's the difference between let and const?
+Neutral	0	Define frustration in psychology.
+Neutral	0	Summarize this article about urgency in healthcare.
+Neutral	0	I'm not sure this is the right approach, can you double-check?
+Neutral	0	Show me an example of a for loop.
+Neutral	0	No rush, but can you look at this when you get a chance?
+Neutral	0	Can you help me understand recursion?
+Neutral	0	What is a null pointer exception?
+Neutral	0	Convert this JSON to YAML.
+Neutral	0	The function returns false when the list is empty.
+Neutral	0	Run the tests and tell me what fails.
+Neutral	0	Is this the correct way to handle errors?
+Neutral	0	What time complexity does binary search have?
+Neutral	0	Explain why 3x + 6 = 18 gives x = 4.
+Neutral	0	I want to learn about excitement in emotion research.
+Neutral	0	Fix the typo in line 4.
+Neutral	0	It's not a problem, just curious how this works.
+Neutral	+	Thanks, that answers my question.
+Neutral	0	Okay, next step please.
+Neutral	0	Can you make the button blue?
+Neutral	0	Debug this stack trace.
+Neutral	0	Why does Python use indentation?
+Neutral	0	How do I handle a failed network request?
+Neutral	0	What happens if the loop never ends?
