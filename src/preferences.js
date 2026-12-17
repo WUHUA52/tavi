@@ -20,10 +20,11 @@ function responsePlan(text, result, chosen, options = {}) {
   const original = { label: "Original prompt", prompt: text, summary: "Your original wording will be copied without any added guidance." };
   // Avoid adding prose to exact-output tasks or overriding a requested format.
   const strictOutput = [
-    /\b(?:no explanations?|without (?:any |an )?explanation|(?:code|json|sql|the answer|one word|the command|hints?) only)\b/,
+    /\b(?:verbatim|nothing else|no commentary|no extra text|as written|word for word)\b/,
+    /\b(?:no explanations?|without (?:any |an )?explanation|(?:code|json|csv|xml|yaml|sql|the answer|one word|the command|hints?) only)\b/,
     /\b(?:only (?:return|output|print|respond|give|show|the answer|hints?)|just (?:the |give me the |show me the )?(?:answer|code|command|json|a hint))\b/,
     /\b(?:reply|respond|return|output) (?:in |with |as )?(?:only |just |valid )?(?:json|csv|one word)\b/,
-    /\b(?:exactly (?:one|two|three|\d+) (?:words?|lines?|sentences?)|(?:don't|do not) (?:solve|give (?:me )?the answer|tell me the answer))\b/,
+    /\b(?:exactly (?:one|two|three|four|five|six|seven|eight|nine|ten|\d+) (?:words?|lines?|sentences?)|(?:don't|do not) (?:solve|give (?:me )?the answer|tell me the answer))\b/,
   ];
   if (options.original || strictOutput.some(pattern => pattern.test(s)))
     return original;

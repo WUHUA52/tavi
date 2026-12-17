@@ -414,7 +414,7 @@ $("editor").onclose = () => {
 $("write").onclick = () => openEdit(false);
 $("edit").onclick = () => openEdit(true);
 $("apply").onclick = () => {
-  let s = $("draft").value.trim();
+  const s = $("draft").value;
   if (!/[\p{L}\p{N}]/u.test(s)) {
     txt("editHelp", "Please enter a few words.");
     return;
