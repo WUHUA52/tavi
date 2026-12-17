@@ -736,5 +736,10 @@ pre {
 
 .draftTools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .draftTools .micro { flex: 1 1 240px; }
-#augmented { field-sizing: content; min-height: 108px; max-height: 48vh; }
+#drafts textarea { field-sizing: content; min-height: 108px; max-height: 48vh; margin: 8px 0; line-height: 1.55; }
 #augmented:read-only { background: var(--bg); }
+#drafts { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+#drafts > div { min-width: 0; }
+#drafts label { font-weight: 600; font-size: 14px; }
+#polished { background: #f4f7ff; border-color: #a3b6ff; }
+#comparison .row { flex-wrap: wrap; }

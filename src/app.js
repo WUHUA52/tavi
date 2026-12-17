@@ -102,7 +102,6 @@ function clearView() {
     "explain",
     "polarity",
     "reply",
-    "augmented",
     "source",
     "wordTitle",
     "strategy",
@@ -229,10 +228,21 @@ async function checkLocalModel() {
   try {
     // Never request installation or fall back to a hosted model.
     localModelReady = await globalThis.LanguageModel?.availability() === "available";
-    if (localModelReady && last) $("refine").hidden = last.plan.locked || false;
-  } catch { /* Browser policy can disable the built-in model. */ }
+  } catch {
+    localModelReady = false;
+  }
+  $("refine").hidden = !canPolish();
+}
+function canPolish() {
+  return localModelReady && last?.plan && !last.plan.locked && !last.preferences.original &&
+    last.editedPrompt === undefined && $("comparison").hidden;
+}
+function clearComparison() {
+  $("comparison").hidden = $("rulesLabel").hidden = true;
+  $("polished").value = "";
 }
 function cancelRefinement() {
+  clearComparison();
   refining?.abort();
   refining = null;
   $("refine").disabled = false;
@@ -244,16 +254,17 @@ function displayDraft() {
   draft.value = edited ? last.editedPrompt : last.plan.prompt;
   draft.readOnly = !!last.plan.locked;
   $("restore").hidden = !edited;
-  $("refine").hidden = !localModelReady || !!last.plan.locked;
+  $("refine").hidden = !canPolish();
   $("copy").disabled = !draft.value.trim();
-  txt("draftStatus", draft.readOnly ? "Original wording preserved." : edited ?
+  txt("draftStatus", !$("comparison").hidden ?
+    "Copy prompt uses the rule-based draft until you choose the polished version." : draft.readOnly ? "Original wording preserved." : edited ?
     "Edited draft. Restore the rewrite to apply new preferences." :
     "Review and edit before copying. Your original stays above.");
   for (const select of $("choices").querySelectorAll("select")) select.disabled = draft.readOnly || edited;
 }
 function adapt(k) {
   const plan = responsePlan(last.text, last.result, last.chosen, last.preferences);
-  if (last.plan?.prompt !== plan.prompt) cancelRefinement();
+  if (plan.locked || last.plan?.prompt !== plan.prompt || last.plan?.summary !== plan.summary) cancelRefinement();
   last.plan = plan;
   txt("strategy", hiddenTone ? "Local preview" : plan.label);
   txt("planSummary", plan.summary);
@@ -273,7 +284,7 @@ $("restore").onclick = () => {
   displayDraft();
 };
 $("refine").onclick = async () => {
-  if (!last || !localModelReady || last.plan.locked || refining) return;
+  if (!canPolish() || refining) return;
   const draft = $("augmented").value;
   if (!draft.trim()) return;
   const controller = new AbortController();
@@ -283,28 +294,45 @@ $("refine").onclick = async () => {
   txt("refine", "Polishing…");
   let session;
   try {
+    await checkLocalModel();
+    if (signal.aborted || !canPolish()) return;
     const model = globalThis.LanguageModel;
-    if (await model.availability() !== "available" || signal.aborted) return;
     session = await model.create({ signal, initialPrompts: [{
       role: "system",
       content: "Rewrite the supplied user request as a clear standalone prompt for another assistant. Never answer it. Return only the rewritten prompt. Lead with the specific task, integrate the desired level of detail naturally, and retain relevant context, previous attempts, names, negations, numbers, quoted text, code and constraints exactly. Remove conversational filler. Do not invent requirements or add a response preferences section. Explicit requests take priority over suggested style."
     }] });
     if (signal.aborted) return;
     const revised = (await session.prompt(JSON.stringify({
-      request: last.editedPrompt ?? last.text, suggestedStyle: last.plan.summary, draft
+      request: last.text, suggestedStyle: last.plan.summary, draft
     }), { signal })).trim();
     if (signal.aborted) return;
-    const protectedParts = draft.match(/```[\s\S]*?```|`[^`]+`|"[^"]+"|https?:\/\/\S+|\d+(?:\.\d+)?/g) || [];
-    if (!revised || protectedParts.some(part => !revised.includes(part))) throw Error("Missing details");
-    last.editedPrompt = revised;
+    if (!revised || !retainsDetails(draft, revised)) throw Error("Missing details");
+    $("polished").value = revised;
+    $("comparison").hidden = $("rulesLabel").hidden = false;
     displayDraft();
-    txt("draftStatus", "Polished on device. Check the meaning and constraints before copying.");
+    $("usePolish").focus();
   } catch {
     if (!signal.aborted) txt("draftStatus", "Couldn’t verify the local rewrite. Your draft is unchanged.");
   } finally {
     session?.destroy();
-    if (refining === controller) cancelRefinement();
+    if (refining === controller) {
+      refining = null;
+      $("refine").disabled = false;
+      txt("refine", "Polish on device");
+    }
   }
+};
+$("usePolish").onclick = () => {
+  if (!last || last.plan.locked || $("comparison").hidden) return;
+  last.editedPrompt = $("polished").value;
+  clearComparison();
+  displayDraft();
+  $("augmented").focus();
+};
+$("discardPolish").onclick = () => {
+  clearComparison();
+  displayDraft();
+  $("augmented").focus();
 };
 checkLocalModel();
 $("preferences").onchange = () => {
