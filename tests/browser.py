@@ -52,6 +52,7 @@ def exercise(engine, path, sentence, expected):
         assert page.locator(".token").count() >= 6
         assert page.evaluate("""last.result.tokens.every(t => Number.isInteger(t.score) &&
           t.score >= -10 && t.score <= 10) && last.result.tokens.some(t => Number.isFinite(t.confidence))""")
+        assert "do not measure probability or certainty" in page.text_content("#info")
         # Each visible percentage and accessible name must match its independent score.
         values = page.evaluate("last.result.percentages")
         assert max(values) > 0
@@ -97,6 +98,12 @@ def exercise(engine, path, sentence, expected):
         page.click("#samples button:nth-child(3)")
         assert page.evaluate("document.body.scrollWidth <= 390")
         page.click("#write")
+        for text in ["  Can you list these names? CSV only.  ", "Return exactly five words.", "Repeat this verbatim."]:
+            page.fill("#draft", text)
+            page.click("#apply")
+            assert page.text_content("#transcript") == text
+            assert page.evaluate("document.getElementById('augmented').value ?? document.getElementById('augmented').textContent") == text
+            page.click("#write")
         page.fill("#draft", "I feel frustrated and disappointed.")
         page.click("#apply")
         assert page.inner_text("#title") == "Mixed signals"
