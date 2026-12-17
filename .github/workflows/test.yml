@@ -27,6 +27,7 @@ jobs:
       - run: python build.py
       - run: node tests/language.test.cjs
       - run: node tests/preferences.test.cjs
+      - run: node tests/evaluate-rewrite.cjs dev
       - run: node tests/evaluate.cjs dev --min=0.95
       - run: node tests/evaluate.cjs holdout holdout2 --min=0.63
 

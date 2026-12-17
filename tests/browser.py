@@ -13,6 +13,97 @@ CASES = [
 ]
 
 
+def check_polish(page):
+    # Exercise availability and lifecycle without a model, download or network.
+    page.evaluate("""async () => {
+        window.calls = {create: 0, prompt: 0, destroy: 0};
+        window.modelState = "downloadable";
+        Object.defineProperty(window, "LanguageModel", { configurable: true, value: {
+            availability: async () => window.modelState,
+            create: async () => {
+                calls.create++;
+                return {
+                    prompt: async request => {
+                        calls.prompt++;
+                        if (window.deferReply)
+                            return new Promise(resolve => { window.finishReply = resolve; });
+                        return "Walk me through the algorithm with a worked example.";
+                    },
+                    destroy: () => {calls.destroy++;}
+                };
+            }
+        }});
+        await checkLocalModel();
+    }""")
+
+    def check_blocked():
+        before = page.evaluate("calls")
+        assert page.locator("#refine").is_hidden()
+        # Check the handler too, even if someone invokes the hidden control.
+        page.evaluate("() => document.querySelector('#refine').onclick()")
+        assert page.evaluate("calls") == before
+
+    check_blocked()
+    page.evaluate("async () => {window.modelState = 'available'; await checkLocalModel();}")
+    baseline = page.input_value("#augmented")
+    page.click("#preferences summary")
+    page.check("#original")
+    check_blocked()
+    page.uncheck("#original")
+    assert page.evaluate("calls.create === 0 && calls.prompt === 0")
+    page.click("#refine")
+    page.locator("#comparison").wait_for()
+    assert page.input_value("#augmented") == baseline
+    assert page.input_value("#polished").startswith("Walk me through")
+    assert page.evaluate("document.body.scrollWidth <= 390")
+    page.set_viewport_size({"width": 1180, "height": 870})
+    rules = page.locator("#augmented").bounding_box()
+    polished = page.locator("#polished").bounding_box()
+    assert rules["x"] + rules["width"] < polished["x"] and rules["y"] == polished["y"]
+    page.set_viewport_size({"width": 390, "height": 840})
+    page.click("#copy")
+    assert page.evaluate("window.copiedText") == baseline
+    page.click("#discardPolish")
+    assert not page.input_value("#polished")
+    page.click("#refine")
+    page.click("#usePolish")
+    assert page.input_value("#augmented").startswith("Walk me through")
+    assert page.locator("#comparison").is_hidden()
+    page.click("#restore")
+    assert page.input_value("#augmented") == baseline
+
+    # Revoking permission while a session is active must ignore stale results.
+    page.evaluate("window.deferReply = true")
+    page.click("#refine")
+    page.wait_for_function("!!window.finishReply")
+    page.check("#original")
+    page.evaluate("() => window.finishReply('Discard me')")
+    page.wait_for_function("calls.destroy === 3")
+    assert page.input_value("#augmented") == "Please explain the algorithm"
+    assert not page.input_value("#polished")
+    check_blocked()
+    page.evaluate("window.deferReply = false")
+
+    for text in ["Can you explain 3x + 6 = 18?", "Fix my code but don't modify the tests."]:
+        page.click("#write")
+        page.fill("#draft", text)
+        page.click("#apply")
+        safe = page.input_value("#augmented")
+        page.click("#refine")
+        page.wait_for_function("document.getElementById('draftStatus').textContent.includes('unchanged')")
+        assert page.input_value("#augmented") == safe
+        assert page.locator("#comparison").is_hidden()
+
+    for text in ["I am disappointed the app crashed.", "Return JSON only"]:
+        page.click("#write")
+        page.fill("#draft", text)
+        page.click("#apply")
+        assert page.input_value("#augmented") == text
+        assert page.input_value("#depth") == ""
+        check_blocked()
+    assert page.evaluate("calls.create === 5 && calls.destroy === 5 && calls.prompt === 5")
+
+
 def exercise(engine, path, sentence, expected):
     subprocess.run([
         "ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
@@ -127,17 +218,17 @@ def exercise(engine, path, sentence, expected):
         original = "I'm frustrated and disappointed. Fix it right now."
         page.fill("#draft", original)
         page.click("#apply")
-        adapted = page.inner_text("#augmented")
-        assert adapted.startswith(original) and "quickest" in adapted and "Preserve" in adapted
+        adapted = page.input_value("#augmented")
+        assert original not in adapted and "reliable alternative" in adapted and "verify" in adapted
         scores = page.evaluate("last.result.percentages")
         page.click("#preferences summary")
         page.select_option("#depth", "Technical")
         page.select_option("#structure", "Steps")
-        assert "technical terms" in page.inner_text("#augmented")
-        assert "numbered steps" in page.inner_text("#augmented")
+        assert "technical terms" in page.input_value("#augmented")
+        assert "numbered steps" in page.input_value("#augmented")
         assert page.evaluate("document.body.scrollWidth <= 390")
         page.check("#original")
-        assert page.inner_text("#augmented") == original
+        assert page.input_value("#augmented") == original
         page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
             value: { writeText: async t => { window.copiedText = t; } }
         })""")
@@ -145,19 +236,22 @@ def exercise(engine, path, sentence, expected):
         assert page.evaluate("window.copiedText") == original
         page.uncheck("#original")
         page.click("#copy")
-        assert page.evaluate("window.copiedText") == page.text_content("#augmented")
+        assert page.evaluate("window.copiedText") == page.input_value("#augmented")
+        previous = page.input_value("#augmented")
+        page.fill("#augmented", "Check the code without changing it.")
+        page.click("#copy")
+        assert page.evaluate("window.copiedText") == "Check the code without changing it."
+        assert page.inner_text("#transcript") == original
+        page.click("#restore")
+        assert page.input_value("#augmented") == previous
         assert page.evaluate("last.result.percentages") == scores
         page.click("#edit")
         page.fill("#draft", "Please explain the algorithm")
         page.click("#apply")
-        assert "technical terms" in page.inner_text("#augmented")
-        page.click("#write")
-        page.fill("#draft", "Return JSON only")
-        page.click("#apply")
-        assert page.inner_text("#augmented") == "Return JSON only"
-        assert page.input_value("#depth") == ""
+        assert "technical terms" in page.input_value("#augmented")
+        check_polish(page)
         page.click("#clear")
-        assert not page.text_content("#planSummary") and not page.text_content("#augmented")
+        assert not page.text_content("#planSummary") and not page.input_value("#augmented")
         page.click("#record")
         page.locator("body.live").wait_for()
         page.click("#cancel")

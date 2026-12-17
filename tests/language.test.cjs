@@ -281,3 +281,14 @@ assert.equal(analyze("My code won't run.").winner, "Frustration");
   assert.ok(word("I kind of like this.", "like").score < word("I like this.", "like").score);
 }
 console.log("Language, contextual phrases, gain invariance, token and range checks passed.");
+// Check the selected occurrence and the explanation that a reader sees.
+const contexts = load("tests/eval/word-context.tsv").trimEnd().split(/\r?\n/).slice(1);
+assert.ok(contexts.length >= 20);
+for (const row of contexts) {
+  const [sentence, key, occurrence, sign, reason] = row.split("\t");
+  const token = analyze(sentence).tokens.filter(t => t.key === key)[Number(occurrence) - 1];
+  assert.ok(token, row);
+  assert.equal(Math.sign(token.score), Number(sign), row);
+  assert.ok(token.why.toLowerCase().includes(reason), row + " — " + token.why);
+}
+console.log("Word context ·", contexts.length, "word scores and explanations passed.");

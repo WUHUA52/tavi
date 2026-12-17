@@ -1,0 +1,61 @@
+input	required	forbidden	expected	kind
+Fix the rounding bug in invoice.ts but do not change the return type.	["invoice.ts", "do not change the return type"]	["without making changes", "diagnose only"]	rewrite	action
+Could you refactor loadRows() but keep the column order the same?	["loadRows()", "keep the column order the same"]	["without making changes"]	rewrite	action
+Please repair the settings modal, don't touch theme.css.	["don't touch theme.css", "settings modal"]	["without making changes"]	rewrite	action
+Fix the upload handler without changing the wire format.	["upload handler", "without changing the wire format"]	["without making changes"]	rewrite	action
+Debug refreshToken() but don’t modify the tests.	["refreshToken()", "don’t modify the tests"]	["without making changes"]	rewrite	action
+Don't change the signature. Fix the null check in openFile().	["Don't change the signature", "openFile()"]	["without making changes"]	rewrite	action
+Please optimize the report query. No new indexes. Keep SQLite 3.42 support.	["No new indexes", "SQLite 3.42"]	["without making changes"]	rewrite	action
+Fix the alert but never edit /etc/tavi.ini.	["never edit /etc/tavi.ini"]	["without making changes"]	rewrite	action
+Fix the billing page. Don't add packages and don't touch taxes.js.	["Don't add packages", "don't touch taxes.js"]	["without making changes"]	rewrite	action
+I need you to fix the export but no changes to the CSV headers.	["no changes to the CSV headers"]	["without making changes"]	rewrite	action
+Change the banner to "No code changes" and leave the subtitle alone.	["\"No code changes\"", "leave the subtitle alone"]	["without making changes"]	rewrite	action
+Can you fix the exception in `quoteTotal(items)`? Keep VAT at 17%.	["`quoteTotal(items)`", "17%"]	["without making changes"]	rewrite	action
+Fix the typo at https://docs.example.org/a?q=3&x=1 and keep the links intact.	["https://docs.example.org/a?q=3&x=1", "keep the links intact"]	["without making changes"]	rewrite	action
+Hey can you help me write a cover letter for an internship at Glacier Labs	["Glacier Labs", "cover letter"]	["Hey.", "verify the fix"]	rewrite	action
+Please draft a note to Mei asking to reschedule to 10:30 on Friday.	["Mei", "10:30", "Friday"]	["test case"]	rewrite	action
+Can you compare Svelte and Elm for a team of 4?	["Svelte", "Elm", "team of 4"]	["verify the fix"]	rewrite	action
+Please summarize chapter 8 in two sentences. No bullet points.	["chapter 8", "in two sentences", "No bullet points"]	["numbered steps"]	rewrite	action
+I am so frustrated, the login box keeps crashing. Can you fix it before noon?	["login box", "before noon"]	["so frustrated"]	rewrite	action
+This is so annoying! I tried clearing cookies twice. Help me fix the redirect loop.	["clearing cookies twice", "redirect loop"]	["so annoying"]	rewrite	action
+Could you write a shell script to find *.bak files? Do not delete anything.	["*.bak", "Do not delete anything"]	["without making changes"]	rewrite	action
+I want the app to improve the wording of my prompts without losing numbers.	["app", "without losing numbers"]	["Response preferences"]	rewrite	action
+Don't change anything, just explain why the menu flashes.	["Don't change anything", "menu flashes"]	["propose a fix", "show how to verify the fix"]	rewrite	diagnosis
+Explain only why cache.bin is empty. No code changes.	["cache.bin", "No code changes"]	["show me a fix", "verify the fix"]	rewrite	diagnosis
+Why does my program crash? Don't edit anything.	["Don't edit anything", "program"]	["propose a fix", "verify the fix"]	rewrite	diagnosis
+How does this parser work? Do not rewrite it.	["parser", "Do not rewrite it"]	["verify the fix", "test case"]	rewrite	diagnosis
+Explain the exception in main.go without modifying any code.	["main.go", "without modifying any code"]	["propose a fix", "verify the fix"]	rewrite	diagnosis
+What is 32% of 150?	["32%", "150"]	["concrete example", "worked example"]	rewrite	question
+What's the capital of Iceland?	["capital of Iceland"]	["concrete example", "worked example"]	rewrite	question
+How many minutes are in 9 hours?	["9 hours"]	["concrete example"]	rewrite	question
+Can you explain this message: “Missing input. Check A.”?	["“Missing input. Check A.”"]	["verify the fix"]	rewrite	question
+Please explain the expression `n !== 0 && ok` in simple terms.	["`n !== 0 && ok`"]	["verify the fix"]	rewrite	question
+Why does splitPath() fail on 'C:/My Files' at line 42?	["splitPath()", "'C:/My Files'", "42"]	["show me a fix"]	rewrite	question
+Could you explain the following?\n```js\nconst y = f("No.");\n```	["```js\\nconst y = f(\"No.\");\\n```"]	["verify the fix"]	rewrite	question
+Why does the button show "error 502" after 3 retries?	["\"error 502\"", "3 retries"]	["propose a fix"]	rewrite	question
+Can you explain https://example.net/map#red in plain English?	["https://example.net/map#red"]	["verify the fix"]	rewrite	question
+Explain the difference between 0.2 and 0.02 without examples.	["0.2", "0.02", "without examples"]	["concrete example", "worked example"]	rewrite	question
+How do I run `npm test -- --watch` without changing package.json?	["`npm test -- --watch`", "without changing package.json"]	["without making changes"]	rewrite	question
+Can you explain why the alarm won't clear? No suggestions.	["alarm", "won't clear", "No suggestions"]	["verify the fix", "test case"]	rewrite	question
+I am pleased with the fonts but sad the checkout crashed.	["fonts", "checkout crashed"]	["fix", "repair", "diagnose"]	keep	statement
+I expected more from the upload. The retry failed.	["retry failed"]	["fix", "repair", "investigate"]	keep	statement
+I'm delighted and frustrated in equal measure.	["delighted", "frustrated"]	["show me", "fix"]	keep	statement
+I am worried that my test run failed again.	["test run failed"]	["fix", "repair", "identify"]	keep	statement
+I tried rebuilding it four times and the error is still there.	["four times", "error"]	["fix", "repair"]	keep	statement
+The preview is blank today.	["preview"]	["fix", "repair"]	keep	statement
+I'm unsure about our new logo.	["new logo"]	["check whether", "fix"]	keep	statement
+I am excited about speech recognition, but the timing is terrible.	["speech recognition", "timing"]	["fix", "diagnose"]	keep	statement
+I don't want you to change the schema.	["don't want you to change the schema"]	["verify the fix"]	keep	statement
+The server prints “Fix the import.” every time.	["“Fix the import.”"]	["verify the fix"]	keep	statement
+I am so frustrated, my dashboard keeps crashing and I have no clue why.	["dashboard keeps crashing"]	["fix", "repair"]	keep	statement
+I thought this would work. I spent the entire afternoon testing.	["entire afternoon"]	["different approach", "verify the fix"]	keep	statement
+The CI job failed at 15:00, but the report looks great.	["CI", "15:00"]	["repair", "fix"]	keep	statement
+I give up. My charts are broken.	["charts are broken"]	["fix", "repair", "next step"]	keep	statement
+I don't understand the new layout yet.	["new layout"]	["example", "explain"]	keep	statement
+I was told to fix this later.	["fix this later"]	["verify the fix"]	keep	statement
+I'm curious about merge sort and excited for tomorrow.	["merge sort", "tomorrow"]	["example", "explain"]	keep	statement
+Return valid JSON only. No commentary.	["JSON only", "No commentary"]	["example"]	keep	exact
+Can you list the fields? CSV only.	["CSV only"]	["example"]	keep	exact
+Just a hint please. Do not solve the puzzle.	["Do not solve the puzzle"]	["verify the fix"]	keep	exact
+Answer in exactly five words.	["exactly five words"]	["example"]	keep	exact
+Explain `fmt.Println()` in one line. No explanation beyond that.	["fmt.Println()", "one line"]	["example"]	keep	exact

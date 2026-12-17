@@ -17,7 +17,7 @@ function communicationNeeds(text) {
 
 function responsePlan(text, result, chosen, options = {}) {
   const s = text.toLowerCase().replaceAll("’", "'");
-  const original = { label: "Original prompt", prompt: text, summary: "Your original wording will be copied without any added guidance." };
+  const original = { locked: true, label: "Original prompt", prompt: text, summary: "Your original wording will be copied without any added guidance." };
   // Avoid adding prose to exact-output tasks or overriding a requested format.
   const strictOutput = [
     /\b(?:verbatim|nothing else|no commentary|no extra text|as written|word for word)\b/,
@@ -41,8 +41,8 @@ function responsePlan(text, result, chosen, options = {}) {
   const brief = /\b(?:keep (?:it|this) (?:short|brief|concise)|briefly|be concise|short answer|in (?:one|two|three|\d+) sentences?)\b/.test(s);
   const requestedSteps = /\bstep[ -]by[ -]step\b/.test(s);
   const noSteps = /\b(?:no steps|skip the steps|no bullet points|without steps|one paragraph)\b/.test(s);
-  const beginner = /\b(?:beginner|new to this|plain english|simple terms|explain like i'm (?:5|five))\b/.test(s);
-  const noExtras = /\b(?:no (?:examples?|suggestions|follow[- ]?ups?|alternatives)|don't (?:suggest|include|give) (?:any )?(?:extras|examples?|alternatives))\b/.test(s);
+  const beginner = /\b(?:beginner|new to this|plain english|simple terms|simple explanation|explain like i'm (?:5|five))\b/.test(s);
+  const noExtras = /\b(?:without (?:any )?examples?|no (?:examples?|suggestions|follow[- ]?ups?|alternatives)|don't (?:suggest|include|give) (?:any )?(?:extras|examples?|alternatives))\b/.test(s);
 
   const length = detailed ? "Detailed" : brief ? "Brief" : options.length ||
     (urgent || need.impatient || need.overwhelmed ? "Brief" : explore && !frustrated ? "Detailed" : "Balanced");
@@ -50,36 +50,12 @@ function responsePlan(text, result, chosen, options = {}) {
     (need.experienced ? "Technical" : need.confused || need.overwhelmed ? "Plain language" : "Standard");
   const steps = !noSteps && (requestedSteps || (options.structure ? options.structure === "Steps" :
     !!(need.confused || need.overwhelmed || need.anxious)));
-  const direct = urgent || frustrated || need.impatient || length === "Brief";
-  const guidance = [];
-  if (direct) guidance.push(urgent ? "Lead with the quickest reliable answer." : "Go straight to the answer.");
-  if (length === "Brief") guidance.push("Keep only essential details and important caveats.");
-  if (options.length && length === "Balanced") guidance.push("Balance the main answer with a short explanation.");
-  if (length === "Detailed") guidance.push("Explain the reasoning in depth after the main point.");
-  if (depth === "Plain language") guidance.push("Use plain language and define unfamiliar terms.");
-  if (depth === "Technical") guidance.push("Use precise technical terms and skip the basics.");
-  if (steps) guidance.push(need.overwhelmed ? "Start with one manageable action, then give short numbered steps." : "Break the explanation into numbered steps.");
-  if (frustrated || need.repeated) guidance.push(fr >= 75 || need.repeated
-    ? "Recheck the assumptions and avoid repeating failed approaches."
-    : "Identify the likely cause and give a concrete next step.");
-  if (disappointed) guidance.push(noExtras ? "Explain the gap between the expected and actual results." :
-    "Preserve what works and offer a different approach where needed.");
-  if (need.discouraged || need.anxious) guidance.push(need.anxious
-    ? "Use a calm tone and distinguish real risks from uncertainties."
-    : "Acknowledge progress where warranted and suggest an achievable next step.");
-  if (need.skeptical || need.uncertain || fr >= 75) guidance.push(need.skeptical
-    ? "Support claims with evidence and state the limits."
-    : "Include a quick way to verify the result.");
-  if (explore && !noExtras && !urgent && length !== "Brief" && !need.overwhelmed)
-    guidance.push("Use a concrete example and suggest one optional experiment.");
-  if (!guidance.length) guidance.push(noExtras ? "Explain the main point clearly." :
-    "Explain the main idea clearly and include a useful example if appropriate.");
-
+  const prompt = rewritePrompt(text, {
+    length, depth, steps, urgent, frustrated, disappointed, explore, need, noExtras,
+  });
   const summary = [length, depth, steps ? "Numbered steps" : "Natural format"].join(" · ");
   const label = urgent ? "Answer first" : frustrated ? "Direct help" : disappointed ? "New approach" :
-    steps ? "Step by step" : explore && !noExtras && !direct ? "Explore further" : length;
-  return {
-    label, summary,
-    prompt: text + "\n\nResponse preferences (follow my explicit instructions first)\n" + guidance.join(" "),
-  };
+    steps ? "Step by step" : explore && !noExtras ? "Explore further" : length;
+  if (prompt === text) return { ...original, label: "Wording retained", summary: "No clear rewrite found. Edit the transcript to clarify your request." };
+  return { label, summary, prompt };
 }

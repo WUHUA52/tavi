@@ -1,0 +1,61 @@
+input	required	forbidden	expected	kind
+Fix the zero-length buffer in stream.rs but don't touch the public methods.	["stream.rs", "don't touch the public methods"]	["without making changes", "diagnosis only"]	rewrite	action
+Please refactor normalizeTag(label) without changing the capitalization rules.	["normalizeTag(label)", "without changing the capitalization rules"]	["without making changes"]	rewrite	action
+Can you correct the validation in ProfileCard.vue? Never rename user_id.	["ProfileCard.vue", "Never rename user_id"]	["without making changes"]	rewrite	action
+Do not edit the fixture. Fix the failing comparison in assertRows().	["Do not edit the fixture", "assertRows()"]	["without making changes"]	rewrite	action
+Fix the chart legend but do not change labels.json or add dependencies.	["do not change labels.json or add dependencies"]	["without making changes"]	rewrite	action
+Debug the sidebar toggle. No changes to keyboard shortcuts.	["sidebar toggle", "No changes to keyboard shortcuts"]	["without making changes"]	rewrite	action
+Could you fix the landing page but don’t touch the tests or the build script?	["don’t touch the tests or the build script"]	["without making changes"]	rewrite	action
+Please update the formatter but keep all leading spaces and tabs.	["keep all leading spaces and tabs"]	["without making changes"]	rewrite	action
+Improve the focus ring without changing the HTML.	["focus ring", "without changing the HTML"]	["without making changes"]	rewrite	action
+Fix my keyboard shortcut and leave Ctrl+Shift+J intact.	["Ctrl+Shift+J", "leave Ctrl+Shift+J intact"]	["without making changes"]	rewrite	action
+Change the tooltip to “Don't change anything” but keep the icon.	["“Don't change anything”", "keep the icon"]	["without making changes"]	rewrite	action
+Fix the timeout in worker.mjs. Do not change the limit of 800 ms.	["worker.mjs", "Do not change the limit of 800 ms"]	["without making changes"]	rewrite	action
+Please fix "ERR: I/O. Retry?" in `load_tile()` before 16:45.	["\"ERR: I/O. Retry?\"", "`load_tile()`", "16:45"]	["without making changes"]	rewrite	action
+Could you draft an email to Rina about the 3 May deadline? Don't mention the budget.	["Rina", "3 May", "Don't mention the budget"]	["test case"]	rewrite	action
+Hello, could you help me write an invitation for the Oslo workshop?	["Oslo workshop"]	["Hello.", "verify the fix"]	rewrite	action
+Can you help me plan a 6-day workshop for 12 students?	["6-day", "12 students"]	["repair"]	rewrite	action
+Compare Rust and Swift on memory usage. Avoid benchmarks.	["Rust", "Swift", "memory usage", "Avoid benchmarks"]	["verify the fix"]	rewrite	action
+Summarize section 11 for the chair. Keep it under 90 words.	["section 11", "under 90 words"]	["verify the fix"]	rewrite	action
+I am annoyed. I've already tried port 8181. Can you fix the proxy loop?	["port 8181", "proxy loop"]	["I am annoyed"]	rewrite	action
+I need you to write a shell command that lists '.tmp' files without removing them.	["'.tmp'", "without removing them"]	["verify the fix"]	rewrite	action
+I want the dashboard to display latency without saving individual samples.	["dashboard", "without saving individual samples"]	["without making changes"]	rewrite	action
+Don't touch anything, just explain why resolveHost() returns null.	["Don't touch anything", "resolveHost()", "null"]	["verify the fix", "propose a fix"]	rewrite	diagnosis
+Please explain why the graph freezes. No edits.	["graph freezes", "No edits"]	["verify the fix", "propose a fix"]	rewrite	diagnosis
+What is causing the race in worker.py? Do not modify any code.	["worker.py", "Do not modify any code"]	["show me a fix", "verify the fix"]	rewrite	diagnosis
+Why does queue.flush() hang? Explain only.	["queue.flush()", "Explain only"]	["verify the fix", "propose a fix"]	rewrite	diagnosis
+Explain why my filter returns 0 results without changing anything.	["0 results", "without changing anything"]	["verify the fix", "test case"]	rewrite	diagnosis
+What is 18% of 250?	["18%", "250"]	["concrete example", "worked example"]	rewrite	question
+What is the boiling point of water at sea level?	["boiling point", "sea level"]	["concrete example", "worked example"]	rewrite	question
+How many days are in 7 weeks?	["7 weeks"]	["concrete example"]	rewrite	question
+Please explain why the trace says "Expected A. Got B!" at column 19.	["\"Expected A. Got B!\"", "19"]	["verify the fix"]	rewrite	question
+How do I run `cargo test --lib` on Linux without sudo?	["`cargo test --lib`", "Linux", "without sudo"]	["without making changes"]	rewrite	question
+Can you explain why `(x ?? 7) === 0` is false?	["`(x ?? 7) === 0`"]	["verify the fix"]	rewrite	question
+Could you explain this loop?\n```py\nfor i in range(3):\n    print(i)\n```	["```py\\nfor i in range(3):\\n    print(i)\\n```"]	["verify the fix"]	rewrite	question
+Explain the redirect at https://portal.example.com/docs/v2?lang=en#top and keep it brief.	["https://portal.example.com/docs/v2?lang=en#top"]	["verify the fix"]	rewrite	question
+Why does syncCache fail with 'No key. Try later.' on macOS?	["'No key. Try later.'", "macOS"]	["show me a fix", "test case"]	rewrite	question
+Explain the 2.5 mm gap. No examples or analogies.	["2.5 mm", "No examples or analogies"]	["concrete example", "worked example"]	rewrite	question
+Can you explain the text “Stop. Don’t retry.” in context?	["“Stop. Don’t retry.”"]	["repair"]	rewrite	question
+How can I compare two revisions without writing a file?	["without writing a file"]	["without making changes"]	rewrite	question
+I loved the new wizard, but I'm disappointed that setup failed.	["wizard", "setup failed"]	["fix", "repair"]	keep	statement
+I'm thrilled about the model and upset that export is broken.	["model", "export is broken"]	["fix", "diagnose"]	keep	statement
+I was proud of the layout. Today the tablet view crashed.	["tablet view crashed"]	["fix", "identify"]	keep	statement
+The preview was so cool, but now the worker is failing.	["preview", "worker is failing"]	["fix", "repair"]	keep	statement
+The benchmark got slower after lunch.	["after lunch"]	["fix", "investigate"]	keep	statement
+I've tried a clean install and I'm still stuck.	["clean install"]	["fix", "next step"]	keep	statement
+I'm not sure the notifications are correct.	["notifications"]	["verify", "check whether"]	keep	statement
+I am overwhelmed by the migration.	["migration"]	["next step", "fix"]	keep	statement
+I'm excited and confused about the result.	["excited", "confused"]	["explain", "example"]	keep	statement
+I can't figure out why the recording stopped.	["recording stopped"]	["explain", "fix"]	keep	statement
+We hit a 403 at 09:12. That's discouraging.	["403", "09:12"]	["repair", "fix"]	keep	statement
+The log said "Please fix cache.c" and then stopped.	["\"Please fix cache.c\""]	["show how", "verify the fix"]	keep	statement
+Our designer asked whether we could fix the colors.	["fix the colors"]	["verify the fix"]	keep	statement
+I don't need any help with the broken tests.	["don't need any help"]	["verify", "repair"]	keep	statement
+I was hoping the gallery would load. I spent three hours on it.	["three hours"]	["fix", "different approach"]	keep	statement
+I'm skeptical of the chart even though it looks great.	["chart", "looks great"]	["check whether", "evidence"]	keep	statement
+I'm frustrated, my invoice page is still crashing.	["invoice page"]	["fix", "diagnose"]	keep	statement
+List the modules. JSON only.	["JSON only"]	["example"]	keep	exact
+Return valid CSV with no explanation.	["valid CSV", "no explanation"]	["example"]	keep	exact
+Give me hints only for exercise 29.	["hints only", "29"]	["verify the fix"]	keep	exact
+Answer in exactly 8 words.	["exactly 8 words"]	["example"]	keep	exact
+Print "7, 9" verbatim and nothing else.	["\"7, 9\"", "nothing else"]	["example"]	keep	exact

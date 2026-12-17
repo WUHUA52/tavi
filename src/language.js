@@ -271,7 +271,8 @@ function localMeaning(c) {
     if (before === "i" && (c.closesClause || clauseStarts.has(after))) return "Introduces a clarification";
     if (/^(?:arithmetic|sample|calculate|find|compute|average)$/.test(before) ||
         after === "squared" || before === "the" && (c.closesClause || after === "of")) return "A mathematical average";
-    if (/^(?:you|it|that|this|does|might|could)$/.test(before)) return "Asks about meaning";
+    if (/^(?:you|it|that|this|does|might|could)$/.test(before) ||
+        /\bwhat (?:does|do|did)(?: [\w']+){1,4}$/.test(c.recent.join(" "))) return "Asks about meaning";
   }
   if (k === "know" && before === "you" && c.closesClause && !/\b(?:do|did|don't|didn't) you know$/.test(c.context))
     return "Conversational aside";

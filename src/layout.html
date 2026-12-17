@@ -55,7 +55,20 @@
 <label><input type="checkbox" autocomplete="off" id="original">Use my original prompt only</label>
 <p class="micro">Changes apply to this prompt. Your written instructions take priority.</p>
 </details>
-<p id="augmented"></p>
+<div id="drafts">
+<div><label id="rulesLabel" for="augmented" hidden>Rule-based draft</label>
+<textarea id="augmented" rows="5" aria-label="Adapted prompt" autocomplete="off" autocorrect="off" spellcheck="false" data-gramm="false"></textarea>
+</div>
+<div id="comparison" hidden>
+<label for="polished">Polished on device</label>
+<textarea id="polished" rows="5" readonly autocomplete="off" spellcheck="false" data-gramm="false"></textarea>
+<div class="row"><button id="discardPolish" class="link">Keep rule-based draft</button>
+<button id="usePolish" class="soft">Use polished draft</button></div>
+</div>
+</div>
+<div class="draftTools"><span class="micro" id="draftStatus" role="status"></span>
+<button id="refine" class="link" hidden>Polish on device</button>
+<button id="restore" class="link" hidden>Restore rewrite</button></div>
 <div class="row"><p class="micro">Copying puts this text on your device’s clipboard.</p><button class="link" id="copy">Copy prompt</button></div>
 <div id="sampleResponse" hidden><h3>Scripted reply preview</h3><p id="reply"></p></div>
 </article>
@@ -75,7 +88,7 @@
 <h3>What the percentages mean</h3><p>Percentages show signal strength and do not measure probability or certainty. Each bar runs from 0% to 100% independently. You can sound excited and urgent at the same time, so the scores can add up to more than 100%. Select a bar to see the words and any voice contribution behind it. Even a 100% score only means the signal reached the top of the scale. Tavi can still be wrong.</p>
 <p>Related phrases add evidence. A calibrated voice can add up to 22 points per bar. Sarcasm, quotations, transcription errors and context can fool the model. Correct tone sets the response style for this take and teaches a voice example for the session if calibrated. The original scores stay visible.</p>
 <h3>Privacy</h3><p>Use your own voice. The mic turns off before recognition starts. Audio is processed in memory, then discarded. The current message, baseline and optional corrections stay in memory until you reset or close this tab. No sign-in, tracker, upload, app history or cloud fallback. Browser permissions, extensions and operating system features are outside Tavi’s control.</p>
-<p>Tavi keeps your words and adds optional guidance about how to reply. Several signals can contribute together. Phrases such as “I’m confused” can suggest simpler steps without adding another emotion score. You can adjust the preferences or use your original prompt. No message is sent to an assistant. Sample replies are scripted. If you select Copy prompt, the system clipboard may keep the text after you reset Tavi.</p>
+<p>Tavi rewrites common requests locally. Always check the draft against your original. Polish on device appears only when the browser reports a local model is ready. Compare both drafts and choose which wording to use. The model can make mistakes. Several signals can contribute together. Phrases such as “I’m confused” can suggest simpler steps without adding another emotion score. You can adjust the preferences or use your original prompt. No message is sent to an assistant. Sample replies are scripted. If you select Copy prompt, the system clipboard may keep the text after you reset Tavi.</p>
 <details><summary>Models, data and licenses</summary><pre><!--NOTICES--></pre></details>
 </dialog>
 <!--BUNDLE-->

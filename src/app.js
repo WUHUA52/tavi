@@ -90,6 +90,9 @@ function notify(s) {
   $("error").hidden = !s;
 }
 function clearView() {
+  cancelRefinement();
+  $("augmented").value = "";
+  txt("draftStatus", "");
   last = null;
   notify("");
   for (const id of [
@@ -99,7 +102,6 @@ function clearView() {
     "explain",
     "polarity",
     "reply",
-    "augmented",
     "source",
     "wordTitle",
     "strategy",
@@ -220,16 +222,119 @@ function drawScores(result) {
     box.append(root);
   });
 }
+let localModelReady = false;
+let refining = null;
+async function checkLocalModel() {
+  try {
+    // Never request installation or fall back to a hosted model.
+    localModelReady = await globalThis.LanguageModel?.availability() === "available";
+  } catch {
+    localModelReady = false;
+  }
+  $("refine").hidden = !canPolish();
+}
+function canPolish() {
+  return localModelReady && last?.plan && !last.plan.locked && !last.preferences.original &&
+    last.editedPrompt === undefined && $("comparison").hidden;
+}
+function clearComparison() {
+  $("comparison").hidden = $("rulesLabel").hidden = true;
+  $("polished").value = "";
+}
+function cancelRefinement() {
+  clearComparison();
+  refining?.abort();
+  refining = null;
+  $("refine").disabled = false;
+  txt("refine", "Polish on device");
+}
+function displayDraft() {
+  const edited = last.editedPrompt !== undefined && !last.preferences.original;
+  const draft = $("augmented");
+  draft.value = edited ? last.editedPrompt : last.plan.prompt;
+  draft.readOnly = !!last.plan.locked;
+  $("restore").hidden = !edited;
+  $("refine").hidden = !canPolish();
+  $("copy").disabled = !draft.value.trim();
+  txt("draftStatus", !$("comparison").hidden ?
+    "Copy prompt uses the rule-based draft until you choose the polished version." : draft.readOnly ? "Original wording preserved." : edited ?
+    "Edited draft. Restore the rewrite to apply new preferences." :
+    "Review and edit before copying. Your original stays above.");
+  for (const select of $("choices").querySelectorAll("select")) select.disabled = draft.readOnly || edited;
+}
 function adapt(k) {
   const plan = responsePlan(last.text, last.result, last.chosen, last.preferences);
+  if (plan.locked || last.plan?.prompt !== plan.prompt || last.plan?.summary !== plan.summary) cancelRefinement();
+  last.plan = plan;
   txt("strategy", hiddenTone ? "Local preview" : plan.label);
   txt("planSummary", plan.summary);
-  for (const select of $("choices").querySelectorAll("select")) select.disabled = plan.prompt === last.text;
-  txt("augmented", plan.prompt);
+  displayDraft();
   const preset = (last.sample === 0 || last.sample === 1) && !last.preferences.original;
   $("sampleResponse").hidden = !preset;
   txt("reply", preset ? sampleReplies[k][last.sample] : "");
 }
+$("augmented").oninput = () => {
+  cancelRefinement();
+  last.editedPrompt = $("augmented").value;
+  displayDraft();
+};
+$("restore").onclick = () => {
+  cancelRefinement();
+  delete last.editedPrompt;
+  displayDraft();
+};
+$("refine").onclick = async () => {
+  if (!canPolish() || refining) return;
+  const draft = $("augmented").value;
+  if (!draft.trim()) return;
+  const controller = new AbortController();
+  const { signal } = controller;
+  refining = controller;
+  $("refine").disabled = true;
+  txt("refine", "Polishing…");
+  let session;
+  try {
+    await checkLocalModel();
+    if (signal.aborted || !canPolish()) return;
+    const model = globalThis.LanguageModel;
+    session = await model.create({ signal, initialPrompts: [{
+      role: "system",
+      content: "Rewrite the supplied user request as a clear standalone prompt for another assistant. Never answer it. Return only the rewritten prompt. Lead with the specific task, integrate the desired level of detail naturally, and retain relevant context, previous attempts, names, negations, numbers, quoted text, code and constraints exactly. Remove conversational filler. Do not invent requirements or add a response preferences section. Explicit requests take priority over suggested style."
+    }] });
+    if (signal.aborted) return;
+    const revised = (await session.prompt(JSON.stringify({
+      request: last.text, suggestedStyle: last.plan.summary, draft
+    }), { signal })).trim();
+    if (signal.aborted) return;
+    if (!revised || !retainsDetails(draft, revised)) throw Error("Missing details");
+    $("polished").value = revised;
+    $("comparison").hidden = $("rulesLabel").hidden = false;
+    displayDraft();
+    $("usePolish").focus();
+  } catch {
+    if (!signal.aborted) txt("draftStatus", "Couldn’t verify the local rewrite. Your draft is unchanged.");
+  } finally {
+    session?.destroy();
+    if (refining === controller) {
+      refining = null;
+      $("refine").disabled = false;
+      txt("refine", "Polish on device");
+    }
+  }
+};
+$("usePolish").onclick = () => {
+  if (!last || last.plan.locked || $("comparison").hidden) return;
+  last.editedPrompt = $("polished").value;
+  clearComparison();
+  displayDraft();
+  $("augmented").focus();
+};
+$("discardPolish").onclick = () => {
+  clearComparison();
+  displayDraft();
+  $("augmented").focus();
+};
+checkLocalModel();
 $("preferences").onchange = () => {
   if (!last) return;
   last.preferences = {
@@ -457,7 +562,7 @@ document.addEventListener("visibilitychange", () => {
     finish(true, "The window was hidden, so the recording was canceled.");
 });
 $("copy").onclick = async () => {
-  const text = $("augmented").textContent;
+  const text = $("augmented").value;
   let copied = false;
   try {
     await navigator.clipboard.writeText(text);
