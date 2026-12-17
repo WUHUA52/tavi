@@ -1,0 +1,25 @@
+text	word	occurrence	sign	explanation
+Like, I like these pens but I don't like the ink.	like	1	0	filler
+Like, I like these pens but I don't like the ink.	like	2	1	preference
+Like, I like these pens but I don't like the ink.	like	3	-1	preference
+Could you like show me the graph again?	like	1	0	filler
+It took like thirty seconds to open.	like	1	0	approximate
+We'd like to see the prototype.	like	1	0	request
+They were like “Wait for me!”	like	1	0	reported speech
+This feels like a rehearsal.	like	1	0	similarity
+I like the sound of rain.	like	1	1	preference
+Do you like this drawing?	like	1	0	preference
+I just ran the benchmarks.	just	1	0	recent past
+Just tell me which one is faster.	just	1	0	request
+Compute the mean of these readings.	mean	1	0	average
+What does that code mean?	mean	1	0	meaning
+I mean, we have time.	mean	1	0	clarification
+Choose the even columns in the matrix.	even	1	0	parity
+Is that even possible with no memory?	even	1	0	expectation
+Use the right arrow twice.	right	1	0	direction
+We need the slides right away.	right	1	0	timing
+The account is on the free tier.	free	1	0	cost
+We need native support for this codec.	support	1	0	compatibility
+Set a hard limit on the queue.	hard	1	0	technical
+Please clear my history.	clear	1	0	removes
+Clamp negative values to zero.	negative	1	0	mathematical
