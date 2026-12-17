@@ -1,10 +1,3 @@
-const colors = {
-  Frustration: ["#ffb491", "#ff5261", "#b50942", "#ff8e93"],
-  Disappointment: ["#a0defa", "#3775ce", "#192a7a", "#86baf1"],
-  Urgency: ["#ffe699", "#ffae1d", "#e44c00", "#ffc267"],
-  Excitement: ["#89ffda", "#13d598", "#007069", "#6debc7"],
-  Neutral: ["#6be1fa", "#6f82fe", "#4334af", "#a3b6ff"],
-};
 const guides = {
   Frustration: [
     "Direct fix",

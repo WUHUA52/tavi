@@ -10,7 +10,8 @@ Open **Tavi.html** directly in a current desktop version of Chrome or Edge. For 
 2. Choose **Record prompt**, allow microphone access, and speak in English. Pause for 1.4 seconds or select **Stop & analyze**. A take ends after 25 seconds. Escape cancels it. Settings lets you disable automatic pause detection.
 3. Check **Edit transcript** if the speech recognizer missed a word. Words the recognizer was unsure of have a dotted underline, and the headline warns you when one of them changes the reading, such as a doubtful "not". Corrections keep the voice measurements. Select a word to inspect its score, or select a bar to see its cues.
 4. Optionally choose **Calibrate voice** and read the line in your normal speaking voice. Then record another prompt. Keep the same distance from the microphone. Compare the bars with **Use calibrated voice cues** on and off in settings.
-5. **Copy prompt** puts the adapted prompt on your clipboard to paste into the assistant you use. **Correct tone** changes the adapted prompt. For calibrated recordings, a correction also provides a temporary example. **Hide scores** leaves the transcript and adaptation visible. **Reset session** clears the message, baseline, and corrections.
+5. **Your prompt** shows your exact words with a suggested instruction on a separate line. **Response style** lets you replace that instruction with length, depth and structure preferences. **Use my original prompt only** omits the extra instruction. **Copy prompt** puts the displayed text on your clipboard.
+6. **Correct tone** sets the suggested response style and replaces any manual style choices. For calibrated recordings, a correction also provides a temporary example. **Hide scores** leaves the transcript and adaptation visible. **Reset session** clears the message, baseline, and corrections.
 
 ## Interpreting scores
 
@@ -18,7 +19,7 @@ Open **Tavi.html** directly in a current desktop version of Chrome or Edge. For 
 - Overall sentiment averages the nonzero scores. In a sentence with "but", "however" or "yet", words before the contrast count half and words after it count 1.14 times. A clause after "although" counts half. Zero can also mean positive and negative cues canceled out.
 - Each emotion bar is an independent signal strength, shown as None, Weak, Moderate or Strong (below 20, 20–44, 45–74 and 75 or more out of 100), not a probability. Each word cue c is multiplied by its clause weight w, and the cues accumulate as 1 − product(1 − w·c). A phrase like "right now" can signal urgency without carrying negative sentiment.
 - The original acoustic classifiers run only with a baseline. They compare summary features, excluding the change in overall sound level. The gain term is set to zero before comparison with unchanged delivery. Sound level still drives the meter, speech detection, and clipping checks. The optional acoustic adjustment for each bar is (1 − language strength) × 22 × voice evidence, in points out of 100. If every channel is below 20, the message is shown as Neutral.
-- The adapted prompt is your message plus one instruction. Strong urgency limits the length, the leading signal sets the approach, and a strong second signal adds one note. Sample replies are scripted for two sample prompts. There is no connected chatbot or automatic submission.
+- The default adapted prompt is your message plus one instruction. Strong urgency limits the length, the leading signal sets the approach, and a strong second signal adds one note. Sample replies are scripted for two sample prompts. There is no connected chatbot or automatic submission.
 
 These rules are experimental and English-only. Whisper can omit, insert, or mishear words. Quoted speech, dialect, humor, sarcasm, and uncommon terms can mislead the rules. The proxy categories and final percentages have no established psychological accuracy. Use this for personal experiments only.
 
@@ -56,7 +57,7 @@ Set CHROMIUM_PATH to use an existing Chromium executable. No test requires a rea
 | src/acoustics.js | Acoustic feature extraction and fitted voice coefficients from 0.1 |
 | src/language.js | Word scoring, context rules and four-channel fusion |
 | src/app.js, src/examples.js | Prompt adaptation, samples and controls |
-| src/layout.html, src/style.css, src/orb.css | Interface and network restrictions |
+| src/layout.html, src/style.css, src/manrope.woff2 | Space Age interface, bundled typeface and network restrictions |
 | tests/ | Rule regression tests, the labeled evaluation set and the offline browser test |
 | Start-Tavi.cmd, Start-Tavi.command | Windows and macOS launchers for a browser app window |
 | licenses/ | Third-party notices, data provenance and modifications |

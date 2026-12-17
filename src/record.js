@@ -43,10 +43,7 @@ function finish(cancel = false, error = "") {
     last = null;
     $("blend").checked = true;
     render();
-    txt(
-      "sub",
-      "Baseline ready. Record a prompt to combine words with your delivery.",
-    );
+    txt("hint", "Mic off · Baseline ready for your next take");
     return;
   }
   const audio = resample(t.samples, t.size, t.ctx.sampleRate);
@@ -99,9 +96,8 @@ function consume(t, data) {
       t.levels.shift();
       t.levels.push(level);
       bars.forEach(
-        (b, i) => (b.style.height = 3 + 23 * t.levels[i] ** 1.5 + "px"),
+        (b, i) => (b.style.height = 4 + 43 * t.levels[i] ** 1.5 + "px"),
       );
-      document.body.style.setProperty("--loud", String(1 + 0.14 * level));
       txt("flag", "Recording  ·  " + (n / 50).toFixed(1) + " s");
       if (n === 249 && t.voiced < 5)
         txt("sub", "No clear speech yet. Check your microphone input.");
