@@ -42,7 +42,7 @@ function responsePlan(text, result, chosen, options = {}) {
   const requestedSteps = /\bstep[ -]by[ -]step\b/.test(s);
   const noSteps = /\b(?:no steps|skip the steps|no bullet points|without steps|one paragraph)\b/.test(s);
   const beginner = /\b(?:beginner|new to this|plain english|simple terms|simple explanation|explain like i'm (?:5|five))\b/.test(s);
-  const noExtras = /\b(?:no (?:examples?|suggestions|follow[- ]?ups?|alternatives)|don't (?:suggest|include|give) (?:any )?(?:extras|examples?|alternatives))\b/.test(s);
+  const noExtras = /\b(?:without (?:any )?examples?|no (?:examples?|suggestions|follow[- ]?ups?|alternatives)|don't (?:suggest|include|give) (?:any )?(?:extras|examples?|alternatives))\b/.test(s);
 
   const length = detailed ? "Detailed" : brief ? "Brief" : options.length ||
     (urgent || need.impatient || need.overwhelmed ? "Brief" : explore && !frustrated ? "Detailed" : "Balanced");
@@ -56,6 +56,6 @@ function responsePlan(text, result, chosen, options = {}) {
   const summary = [length, depth, steps ? "Numbered steps" : "Natural format"].join(" · ");
   const label = urgent ? "Answer first" : frustrated ? "Direct help" : disappointed ? "New approach" :
     steps ? "Step by step" : explore && !noExtras ? "Explore further" : length;
-  if (prompt === text) return { ...original, locked: false, label: "Wording retained", summary: "No clear rewrite found. Edit the draft to refine your request." };
+  if (prompt === text) return { ...original, label: "Wording retained", summary: "No clear rewrite found. Edit the transcript to clarify your request." };
   return { label, summary, prompt };
 }
