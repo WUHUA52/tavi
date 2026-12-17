@@ -713,3 +713,23 @@ pre {
   overflow-wrap: anywhere;
   color: var(--muted);
 }
+
+#preferences {
+  margin: 12px 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+}
+#preferences summary { cursor: pointer; font-weight: 600; }
+#preferences label { justify-content: flex-start; gap: 6px; margin-top: 10px; }
+#preferences p { margin-top: 6px; }
+#choices { display: flex; flex-wrap: wrap; gap: 0 22px; }
+#choices select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#adapt > .row:first-child { flex-wrap: wrap; }

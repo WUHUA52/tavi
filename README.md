@@ -19,7 +19,7 @@ Open **Tavi.html** directly in a current desktop version of Chrome or Edge. For 
 - Overall sentiment averages the nonzero scores. In a sentence with "but", "however" or "yet", words before the contrast count half and words after it count 1.14 times. A clause after "although" counts half. Zero can also mean positive and negative cues canceled out.
 - Each emotion bar shows an independent 0–100% signal strength alongside None (0), Trace (1–19), Weak (20–44), Moderate (45–74) or Strong (75–100). The four scores can add up to more than 100%. They do not measure the probability that someone feels a particular way. Tied leading scores at or above 20 display **Mixed signals**. Each word cue c is multiplied by its clause weight w, and the cues accumulate as 1 − product(1 − w·c). "I need it right now" can signal urgency while "I’m happy right now" describes a feeling.
 - The original acoustic classifiers run only with a baseline. They compare summary features, excluding the change in overall sound level. The gain term is set to zero before comparison with unchanged delivery. Sound level still drives the meter, speech detection, and clipping checks. The optional acoustic adjustment for each bar is (1 − language strength) × 22 × voice evidence, in points out of 100. If every channel is below 20, the message is shown as Neutral.
-- The adapted prompt is your message plus one instruction. Strong urgency limits the length, the leading signal sets the approach, and a strong second signal adds one note. Sample replies are scripted for two sample prompts. There is no connected chatbot or automatic submission.
+- The adapted prompt keeps your message and adds optional response preferences. Urgency favors a short answer, frustration prompts a check for failed approaches, disappointment encourages alternatives, and excitement invites exploration when time allows. Text cues such as “I’m overwhelmed” can suggest manageable steps. These are local heuristics, not additional emotion scores. Each signal at 45% or higher can contribute, as can the leading signal at 20% or higher. Correct tone replaces the inferred style. Expand **Response preferences** to change length, depth or structure for the current prompt or copy your words alone. Explicit requests take priority. Recognized exact-output requests such as “JSON only” pass through unchanged. Sample replies are scripted for two sample prompts. There is no connected chatbot or automatic submission.
 
 These rules are experimental and English-only. Whisper can omit, insert, or mishear words. Quoted speech, dialect, humor, sarcasm, and uncommon terms can mislead the rules. The proxy categories and final percentages have no established psychological accuracy. Use this for personal experiments only.
 
@@ -34,6 +34,7 @@ Use Python 3.9+ for the build and Node 20+ for the test suite. Run these command
 ```sh
 python build.py
 node tests/language.test.cjs
+node tests/preferences.test.cjs
 node tests/evaluate.cjs dev --failures
 ```
 
@@ -56,7 +57,7 @@ Set CHROMIUM_PATH to use an existing Chromium executable. No test requires a rea
 | src/record.js, src/decode.js | Mic capture, resampling, worker lifecycle and local transcription |
 | src/acoustics.js | Acoustic feature extraction and fitted voice coefficients from 0.1 |
 | src/language.js | Word scoring, context rules and four-channel fusion |
-| src/app.js, src/examples.js | Prompt adaptation, samples and controls |
+| src/app.js, src/preferences.js, src/examples.js | Prompt adaptation, samples and controls |
 | src/layout.html, src/style.css, src/orb.css | Interface and network restrictions |
 | tests/ | Rule regression tests, the labeled evaluation set and the offline browser test |
 | Start-Tavi.cmd, Start-Tavi.command | Windows and macOS launchers for a browser app window |

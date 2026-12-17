@@ -103,10 +103,14 @@ function clearView() {
     "source",
     "wordTitle",
     "strategy",
+    "planSummary",
   ])
     $(id).replaceChildren();
   $("draft").value = "";
   $("fixes").hidden = true;
+  $("preferences").open = false;
+  $("original").checked = false;
+  for (const id of ["length", "depth", "structure"]) $(id).value = "";
 }
 function message(text, cur, kind, uncertain = false, sample = -1, heard = null) {
   // Reuse the original evidence when editing or toggling this take.
@@ -119,10 +123,13 @@ function message(text, cur, kind, uncertain = false, sample = -1, heard = null) 
     return;
   }
   attachConfidence(result.tokens, heard);
-  const prior = sameTake ? last : null;
+  const prior = sameTake || kind === "edited" ? last : null;
   clearView();
   last = { text, cur, kind, uncertain, sample, result, heard, delivery,
     chosen: prior?.chosen, taughtLabel: prior?.taughtLabel };
+  last.preferences = prior?.preferences || {};
+  $("original").checked = !!last.preferences.original;
+  for (const id of ["length", "depth", "structure"]) $(id).value = last.preferences[id] || "";
   render();
 }
 function wordView(result) {
@@ -213,35 +220,26 @@ function drawScores(result) {
     box.append(root);
   });
 }
-// One coherent instruction: urgency limits length, the leading signal sets the
-// approach, and a strong second signal adds one note. A correction is followed as is.
-function instructionFor(k, result, corrected) {
-  if (corrected || k === "Neutral") return guides[k][1];
-  const p = result.percentages;
-  const second = result.rank
-    .map((i) => channels[i])
-    .find((name) => name !== k && name !== "Urgency");
-  const strongSecond = second && p[channels.indexOf(second)] >= 48;
-  if (k === "Urgency")
-    return [guides.Urgency[1], strongSecond && notes[second].brief]
-      .filter(Boolean)
-      .join(" ");
-  if (p[2] >= 55)
-    return ["Lead with the answer and keep it under three sentences.", notes[k].brief]
-      .filter(Boolean)
-      .join(" ");
-  return [guides[k][1], strongSecond && notes[second].also]
-    .filter(Boolean)
-    .join(" ");
-}
 function adapt(k) {
-  const instruction = instructionFor(k, last.result, !!last.chosen);
-  txt("strategy", hiddenTone ? "Local preview" : guides[k][0]);
-  txt("augmented", last.text + "\n\n" + instruction);
-  const preset = last.sample === 0 || last.sample === 1;
+  const plan = responsePlan(last.text, last.result, last.chosen, last.preferences);
+  txt("strategy", hiddenTone ? "Local preview" : plan.label);
+  txt("planSummary", plan.summary);
+  for (const select of $("choices").querySelectorAll("select")) select.disabled = plan.prompt === last.text;
+  txt("augmented", plan.prompt);
+  const preset = (last.sample === 0 || last.sample === 1) && !last.preferences.original;
   $("sampleResponse").hidden = !preset;
-  txt("reply", preset ? guides[k][2 + last.sample] : "");
+  txt("reply", preset ? sampleReplies[k][last.sample] : "");
 }
+$("preferences").onchange = () => {
+  if (!last) return;
+  last.preferences = {
+    original: $("original").checked,
+    length: $("length").value,
+    depth: $("depth").value,
+    structure: $("structure").value,
+  };
+  adapt(last.chosen || last.result.winner);
+};
 function controls(enabled) {
   $("record").disabled = !enabled;
   $("record").querySelector("svg").style.display = enabled ? "" : "none";
@@ -283,7 +281,7 @@ function render() {
     voice: "Voice transcript",
     sample: "Sample prompt",
     typed: "Typed message",
-    edited: "Edited transcript",
+    edited: last.cur ? "Edited transcript" : "Edited text",
   }[last.kind];
   const second = channels[r.rank[1]];
   const tied = !last.chosen && k !== "Neutral" &&
@@ -416,14 +414,14 @@ $("editor").onclose = () => {
 $("write").onclick = () => openEdit(false);
 $("edit").onclick = () => openEdit(true);
 $("apply").onclick = () => {
-  let s = $("draft").value.trim();
+  const s = $("draft").value;
   if (!/[\p{L}\p{N}]/u.test(s)) {
     txt("editHelp", "Please enter a few words.");
     return;
   }
   const voice = editing ? last?.cur : null;
   $("editor").close();
-  message(s, voice, voice ? "edited" : "typed");
+  message(s, voice, editing ? "edited" : "typed");
 };
 $("draft").onkeydown = (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") $("apply").click();
