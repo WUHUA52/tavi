@@ -1,8 +1,8 @@
 const $ = (id) => document.getElementById(id),
   txt = (id, v) => ($(id).textContent = v);
 const bars = [],
-  taught = new Map(),
-  highlights = ["#ef5363", "#4185e2", "#ef9b23", "#14ae82"];
+  taught = new Map();
+let copyTimer;
 let last = null,
   ref = null,
   hiddenTone = false,
@@ -43,43 +43,39 @@ for (let i = 0; i < 37; i++) {
   $("meter").append(b);
   bars.push(b);
 }
-channels.forEach((k, i) => {
-  const item = make("span", ""),
-    dot = make("i", "");
-  dot.style.background = highlights[i];
-  item.append(dot, k);
-  $("legend").append(item);
+for (let i = 0; i < 50; i++) document.querySelector(".grille").append(make("i", ""));
+samples.forEach(([label, text], i) => {
+  function select() {
+    $("picker").close();
+    message(text, null, "sample", false, i);
+    $("edit").focus({ preventScroll: true });
+  }
+  for (const id of ["samples", "choices"]) {
+    const choice = button("", select, "sample");
+    choice.append(make("b", "", label), make("span", "", text));
+    $(id).append(choice);
+  }
 });
-samples.forEach(([label, text], i) =>
-  $("samples").append(
-    button(label, () => message(text, null, "sample", false, i)),
-  ),
-);
+$("choose").onclick = () => $("picker").showModal();
 for (const name of [...channels, "Neutral"]) {
   $("fixes").append(
     button(name, () => {
       if (!last) return;
       last.chosen = name;
+      last.preferences = null;
       if (last.result.voice) {
         taught.delete(name);
         taught.set(name, last.result.voice.d.slice());
       }
       render();
+      $("correct").focus();
     }),
   );
 }
 function headline(flag, title, sub) {
   txt("flag", flag);
-  txt("title", title);
+  txt("progress", title);
   txt("sub", sub);
-}
-function tint(name) {
-  colors[name].forEach((c, i) =>
-    document.body.style.setProperty(
-      ["--one", "--two", "--three", "--glow"][i],
-      c,
-    ),
-  );
 }
 function notify(s) {
   txt("error", s);
@@ -87,21 +83,27 @@ function notify(s) {
 }
 function clearView() {
   last = null;
+  resetCopy();
   notify("");
   for (const id of [
     "scores",
     "transcript",
-    "words",
+    "warning",
+    "title",
+    "lead",
     "explain",
     "polarity",
     "reply",
     "augmented",
     "source",
-    "strategy",
+    "stylePreview",
   ])
     $(id).replaceChildren();
   $("draft").value = "";
   $("fixes").hidden = true;
+  $("warning").hidden = true;
+  $("sampleResponse").open = false;
+  $("wordView").querySelector("details").open = false;
 }
 function message(text, cur, kind, uncertain = false, sample = -1, heard = null) {
   const voice = $("blend").checked ? voiceEvidence(cur, ref, taught) : null;
@@ -116,49 +118,61 @@ function message(text, cur, kind, uncertain = false, sample = -1, heard = null) 
   render();
 }
 function wordView(result) {
-  const tokens = result.tokens;
+  const box = $("transcript");
+  box.replaceChildren();
+  if (hiddenTone) {
+    box.textContent = last.text;
+    return;
+  }
   const polarity =
     result.points > 0 ? "Positive" : result.points < 0 ? "Negative" : "Neutral";
-  txt("polarity", polarity + " · " + signed(result.points));
-  txt("wordTitle", "Word scores · " + tokens.length);
-  txt("explain", "Select any word to see why it got that score.");
-  const box = $("words");
-  box.replaceChildren();
-  for (const t of tokens) {
-    const word = button(
-      "",
-      () => {
-        const selected = box.querySelector("[aria-pressed=true]");
-        if (selected) selected.setAttribute("aria-pressed", "false");
-        word.setAttribute("aria-pressed", "true");
-        const signal = t.cues.flatMap((v, i) =>
-          v > 0.22 ? [channels[i].toLowerCase()] : [],
-        );
-        txt(
-          "explain",
-          "“" +
-            t.word +
-            "”  " +
-            signed(t.score) +
-            " · " +
-            t.why +
-            (t.score !== t.base ? " (base " + signed(t.base) + ")" : "") +
-            (signal.length ? " · " + signal.join(", ") : "") +
-            (t.confidence < 0.5
-              ? " · Recognizer confidence " + Math.round(100 * t.confidence) + "%, check this word"
-              : ""),
-        );
-      },
-      "token " +
-        (t.score < 0 ? "neg" : t.score > 0 ? "pos" : "") +
-        (t.confidence < 0.5 ? " doubt" : ""),
-    );
-    word.append(make("span", "", t.word), make("b", "", signed(t.score)));
+  txt("polarity", polarity + " · " + signed(result.points) + " on a scale of −10 to +10.");
+  txt("explain", "Select any word to see its score.");
+  // Preserve spaces, punctuation and code between the engine's token offsets.
+  let end = 0;
+  for (const [i, t] of result.tokens.entries()) {
+    box.append(last.text.slice(end, t.start));
+    end = t.end;
+    const word = button(t.word, () => {
+      box.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+      word.setAttribute("aria-pressed", "true");
+      const cues = channels.filter((_, index) => t.cues[index] > 0);
+      const details = [
+        "“" + t.word + "” " + signed(t.score) + " (−10 to +10)",
+        t.why,
+        t.score !== t.base && "Base score " + signed(t.base),
+        cues.length && "Possible cues for " + cues.join(", ").toLowerCase(),
+        t.confidence < 0.5 && "Check this word against what you said.",
+      ];
+      txt("explain", details.filter(Boolean).join(" · "));
+    }, "token");
+    word.classList.toggle("cue", !!t.score || t.cues.some(v => v > 0));
+    word.classList.toggle("doubt", t.confidence < 0.5);
     word.setAttribute("aria-pressed", "false");
-    word.title = t.why;
+    word.tabIndex = i === 0 ? 0 : -1;
     box.append(word);
   }
+  box.append(last.text.slice(end));
 }
+// Keep one tab stop in a long transcript. Focus also follows pointer selection.
+$("transcript").onfocusin = ({target}) => {
+  if (!target.classList.contains("token")) return;
+  $("transcript").querySelector('[tabindex="0"]').tabIndex = -1;
+  target.tabIndex = 0;
+};
+$("transcript").onkeydown = (event) => {
+  const box = $("transcript");
+  const next = {
+    ArrowLeft: event.target.previousElementSibling,
+    ArrowRight: event.target.nextElementSibling,
+    Home: box.firstElementChild,
+    End: box.lastElementChild,
+  }[event.key];
+  if (next instanceof HTMLElement) {
+    event.preventDefault();
+    next.focus();
+  }
+};
 // Words, not percentages: a strength is not a probability that someone feels this.
 function level(v) {
   return v >= 75 ? "Strong" : v >= 45 ? "Moderate" : v >= 20 ? "Weak" : "None";
@@ -166,15 +180,22 @@ function level(v) {
 function drawScores(result) {
   const box = $("scores");
   box.replaceChildren();
-  result.percentages.forEach((v, i) => {
+  channels.forEach((name, i) => {
+    const v = result?.percentages[i];
     const root = make("div", "signal"),
       row = make("div", "row"),
-      bar = make("div", "track"),
-      fill = make("div", "fill");
-    row.append(make("b", "", channels[i]), make("strong", "", level(v)));
-    fill.style.width = v + "%";
-    fill.style.background = highlights[i];
-    bar.append(fill);
+      bar = make("div", "track");
+    row.append(make("b", "", name), make("strong", "", result ? level(v) : "—"));
+    bar.setAttribute("aria-hidden", "true");
+    for (let index = 0; index < 10; index++) {
+      bar.append(make("i", index < Math.round(v / 10) ? "on" : ""));
+    }
+    if (!result) {
+      root.append(row, bar);
+      box.append(root);
+      return;
+    }
+    root.classList.toggle("highest", v >= 20 && v === result.percentages[result.rank[0]]);
     const detail = make("div", "reason");
     const cues = result.tokens
       .filter((t) => t.cues[i] > 0)
@@ -191,8 +212,10 @@ function drawScores(result) {
       (phrases ? "Word cues from " + phrases : "No matching word cues") +
       (result.voice ? " · Voice added " + voiceAdd + " points" : "");
     detail.hidden = true;
+    detail.id = "reason-" + i;
     const reveal = button("", null, "evidence");
     reveal.setAttribute("aria-expanded", "false");
+    reveal.setAttribute("aria-controls", detail.id);
     reveal.setAttribute(
       "aria-label",
       channels[i] + " " + level(v).toLowerCase() + " · Show evidence",
@@ -227,110 +250,99 @@ function instructionFor(k, result, corrected) {
     .filter(Boolean)
     .join(" ");
 }
-function adapt(k) {
-  const instruction = instructionFor(k, last.result, !!last.chosen);
-  txt("strategy", hiddenTone ? "Local preview" : guides[k][0]);
-  txt("augmented", last.text + "\n\n" + instruction);
-  const preset = last.sample === 0 || last.sample === 1;
-  $("sampleResponse").hidden = !preset;
-  txt("reply", preset ? guides[k][2 + last.sample] : "");
+const styleFields = ["length", "depth", "structure"].map($);
+function suggestion() {
+  return instructionFor(last.chosen || last.result.winner, last.result, !!last.chosen);
 }
+function adapt() {
+  resetCopy();
+  const original = $("only").checked;
+  const box = $("augmented");
+  box.replaceChildren(last.text);
+  if (!original) {
+    const instruction = last.preferences?.filter(Boolean).join(" ") || suggestion();
+    box.append(make("span", "addition", "\n\n" + instruction));
+  }
+  const preset = !original && !last.preferences && [0, 1].includes(last.sample);
+  $("sampleResponse").hidden = !preset;
+  txt("reply", preset ? guides[last.chosen || last.result.winner][2 + last.sample] : "");
+}
+$("only").onchange = adapt;
+function previewStyle() {
+  const custom = styleFields.map(s => s.value).filter(Boolean).join(" ");
+  txt("stylePreview", custom || "Suggested instruction · " + suggestion());
+  $("useStyle").disabled = !custom;
+}
+$("prefs").onclick = () => {
+  styleFields.forEach((field, i) => field.value = last.preferences?.[i] || "");
+  previewStyle();
+  $("preferences").showModal();
+};
+styleFields.forEach(field => field.onchange = previewStyle);
+function setStyle(values) {
+  last.preferences = values;
+  $("only").checked = false;
+  $("preferences").close();
+  adapt();
+}
+$("useStyle").onclick = () => setStyle(styleFields.map(field => field.value));
+$("suggest").onclick = () => setStyle(null);
+
 function controls(enabled) {
   $("record").disabled = !enabled;
-  $("record").querySelector("svg").style.display = enabled ? "" : "none";
-  $("settings").disabled = $("hide").disabled = !enabled;
+  $("settings").disabled = $("why").disabled = !enabled;
   setHidden(!enabled, "write", "controls");
-  $("cancel").hidden = enabled;
+  setHidden(enabled, "cancel", "recording");
+  setHidden(!enabled || !last, "results", "reading", "choose");
+  setHidden(!enabled || !!last, "start");
+  setHidden(!enabled || !last || !$("preview").checked, "adapt");
+  $("copyOriginal").hidden = $("preview").checked;
+  $("meter").hidden = true;
 }
 function render() {
   controls(true);
   notify("");
   document.body.className = last ? "result" : "";
-  document.body.style.setProperty("--loud", "1");
-  setHidden(true, "meter", "fixes");
-  setHidden(!!last, "start");
-  setHidden(!last, "results");
-  setHidden(hiddenTone, "legend", "wordView", "breakdown");
-  $("columns").style.gridTemplateColumns = hiddenTone ? "1fr" : "";
-  setHidden(!last || !$("preview").checked, "adapt");
-  setHidden(!last && !ref, "clear", "divider");
+  $("fixes").hidden = true;
+  $("correct").setAttribute("aria-expanded", "false");
+  setHidden(hiddenTone, "wordView", "breakdown");
+  $("columns").classList.toggle("single", hiddenTone);
+  $("clear").hidden = !last && !ref;
   txt("baseline", ref ? "Recalibrate voice" : "Calibrate voice");
   txt("hide", hiddenTone ? "Show scores" : "Hide scores");
   txt("label", last ? "Record again" : "Record prompt");
-  txt("hint", ref ? "Mic off · Baseline in memory" : "Mic off · Nothing saved");
-  if (!last) {
-    headline(
-      "English · Offline",
-      "Say what’s on your mind",
-      ref
-        ? "Your voice is calibrated. Try a prompt in English."
-        : "Record a prompt to see how each word shapes the overall tone.",
-    );
-    tint("Neutral");
-    return;
-  }
-  const r = last.result,
-    k = last.chosen || r.winner;
-  tint(hiddenTone ? "Neutral" : k);
-  const from = {
-    voice: "Voice transcript",
-    sample: "Sample prompt",
-    typed: "Typed message",
-    edited: "Edited transcript",
-  }[last.kind];
-  const second = channels[r.rank[1]];
-  let description = last.chosen
-    ? "Your correction sets the response style. Scores show the original estimate."
-    : k === "Neutral"
-      ? "No strong signal stood out in this message."
-      : r.percentages[r.rank[1]] >= 40
-        ? second + " also came through."
-        : "The strongest signal in your message.";
+  txt("flag", "English · 25 s limit");
+  txt("hint", ref ? "Mic off · Voice calibrated" : "Mic off · Audio stays on device");
+  txt("signalHelp", last
+    ? "These estimates can be wrong. Select a bar to see why."
+    : "Record, type or choose a sample to see estimated strengths.");
+  drawScores(last?.result);
+  if (!last) return;
+
+  const r = last.result;
+  const number = n => String(n).padStart(2, "0");
+  const sourceLabel = { typed: "Typed text", edited: "Edited transcript", voice: "Voice transcript" };
+  txt("sampleNo", sourceLabel[last.kind] || "Sample " + number(last.sample + 1) + " / " + number(samples.length));
+  txt("sampleTitle", samples[last.sample]?.[0] || "Try a sample");
+  txt("lead", last.chosen ? "Your correction" : "Possible leading signal");
+  txt("title", last.chosen || r.winner);
   const doubt = doubtful(r.tokens);
-  if (doubt)
-    description =
-      "The recognizer was unsure about “" +
-      doubt.word +
-      "”, which changes the reading. Check the transcript.";
-  else if (last.uncertain)
-    description =
-      "Some words may be off. Check the transcript and edit any mistakes.";
-  headline(
-    from,
-    hiddenTone ? "Message analyzed" : k,
-    hiddenTone
-      ? "Scoring is hidden. You can still review the transcript."
-      : description,
-  );
-  txt(
-    "source",
-    r.voice
-      ? "Language + calibrated delivery"
-      : last.cur && !ref
-        ? "Words only · Calibrate to include delivery"
-        : "Words only",
-  );
-  txt("transcript", last.text);
-  txt("edit", last.cur ? "Edit transcript" : "Edit text");
-  if (!hiddenTone) {
-    drawScores(r);
-    wordView(r);
-  } else {
-    txt("wordTitle", "Your words");
-  }
-  adapt(k);
-  txt(
-    "hint",
-    last.cur
-      ? "Mic off · Audio discarded"
-      : "Mic off · Processed on this device",
-  );
+  $("warning").hidden = !doubt && !last.uncertain;
+  txt("warning", doubt
+    ? "Check “" + doubt.word + "”. Whisper was unsure of this word and it affects the reading."
+    : last.uncertain ? "Whisper may have missed words. Check the transcript." : "");
+  txt("source", last.chosen ? "Your correction · " + last.chosen :
+    r.voice ? "Words + calibrated voice" : "Words only");
+  txt("editLabel", last.cur ? "Edit transcript" : "Edit text");
+  wordView(r);
+  adapt();
+  if (last.cur) txt("hint", "Mic off · Audio discarded");
 }
 function pendingUI(t) {
   controls(false);
   document.body.className = "";
-  tint("Neutral");
-  setHidden(true, "results", "start");
+  drawScores(null);
+  txt("signalHelp", "Waiting for a message to analyze.");
   txt("label", "Opening mic…");
   txt("hint", "Only record your own voice.");
   headline(
@@ -383,6 +395,8 @@ function reset() {
   taught.clear();
   clearView();
   editing = false;
+  $("only").checked = false;
+  styleFields.forEach(field => field.value = "");
   document.querySelectorAll("dialog[open]").forEach((d) => d.close());
   render();
 }
@@ -405,14 +419,19 @@ $("editor").onclose = () => {
 $("write").onclick = () => openEdit(false);
 $("edit").onclick = () => openEdit(true);
 $("apply").onclick = () => {
-  let s = $("draft").value.trim();
+  const s = $("draft").value;
   if (!/[\p{L}\p{N}]/u.test(s)) {
     txt("editHelp", "Please enter a few words.");
     return;
   }
   const voice = editing ? last?.cur : null;
+  const preferences = editing ? last?.preferences : null;
   $("editor").close();
   message(s, voice, voice ? "edited" : "typed");
+  if (last && preferences) {
+    last.preferences = preferences;
+    adapt();
+  }
 };
 $("draft").onkeydown = (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") $("apply").click();
@@ -423,6 +442,7 @@ $("hide").onclick = () => {
 };
 $("correct").onclick = () => {
   $("fixes").hidden = !$("fixes").hidden;
+  $("correct").setAttribute("aria-expanded", String(!$("fixes").hidden));
 };
 $("clear").onclick = reset;
 $("record").onclick = () => (capture ? finish() : begin());
@@ -431,16 +451,16 @@ $("cancel").onclick = cancel;
 $("preview").onchange = render;
 $("blend").onchange = () => {
   if (!last) return;
-  const chosen = last.chosen;
-  message(last.text, last.cur, last.kind, last.uncertain, last.sample, last.heard);
-  // Toggling voice cues re-scores the same take; keep the user's tone correction.
-  if (chosen) {
-    last.chosen = chosen;
-    render();
-  }
+  const voice = $("blend").checked ? voiceEvidence(last.cur, ref, taught) : null;
+  last.result = analyze(last.text, voice);
+  attachConfidence(last.result.tokens, last.heard);
+  render();
 };
 for (const id of ["about", "why", "settings"])
-  $(id).onclick = () => $("info").showModal();
+  $(id).onclick = () => {
+    $("info").showModal();
+    $("info").scrollTop = 0;
+  };
 document
   .querySelectorAll(".close")
   .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
@@ -451,8 +471,16 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && capture)
     finish(true, "The window was hidden, so the recording was canceled.");
 });
-$("copy").onclick = async () => {
-  const text = $("augmented").textContent;
+$("copy").onclick = () => copyPrompt("copyLabel", $("augmented").textContent);
+$("copyOriginal").onclick = () => copyPrompt("copyOriginal", last.text);
+function resetCopy() {
+  clearTimeout(copyTimer);
+  txt("copyLabel", "Copy prompt");
+  txt("copyOriginal", "Copy original");
+  txt("clipboardStatus", "");
+}
+async function copyPrompt(id, text) {
+  resetCopy();
   let copied = false;
   try {
     await navigator.clipboard.writeText(text);
@@ -466,12 +494,20 @@ $("copy").onclick = async () => {
     area.style.opacity = "0";
     document.body.append(area);
     area.select();
-    copied = document.execCommand("copy");
-    area.remove();
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      copied = false;
+    } finally {
+      area.remove();
+    }
   }
-  txt("copy", copied ? "Copied" : "Copy failed");
-  setTimeout(() => txt("copy", "Copy prompt"), 1600);
-};
+  if (!last || text !== (id === "copyLabel" ? $("augmented").textContent : last.text)) return;
+  const status = copied ? "Copied" : "Copy failed";
+  txt(id, status);
+  txt("clipboardStatus", status);
+  copyTimer = setTimeout(resetCopy, 1600);
+}
 window.addEventListener("pagehide", reset);
 $("draft").value = "";
 render();

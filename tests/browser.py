@@ -13,6 +13,50 @@ CASES = [
 ]
 
 
+def check_prompt_controls(page):
+    # Exercise exact text, including code, line breaks and a negative constraint.
+    original = "Fix the <input> handler, but don't change the API.\n  x = a && b;  "
+    page.click("#write")
+    page.fill("#draft", original)
+    page.click("#apply")
+    assert page.text_content("#transcript") == original
+    assert page.text_content("#augmented").startswith(original + "\n\n")
+    page.locator(".token").first.focus()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    assert "the" in page.inner_text("#explain")
+    page.click("#prefs")
+    page.select_option("#length", label="Brief")
+    page.select_option("#structure", label="Steps")
+    page.click("#useStyle")
+    adapted = original + "\n\nKeep the answer brief. Use numbered steps."
+    assert page.text_content("#augmented") == adapted
+    # Inspect the clipboard argument without replacing the tester's clipboard.
+    page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {
+        configurable: true, value: { writeText: async text => { window.copied = text } }
+    })""")
+    page.click("#copy")
+    assert page.evaluate("window.copied") == adapted
+    page.click(".switch")
+    page.click("#copy")
+    assert page.evaluate("window.copied") == original
+    assert page.text_content("#augmented") == original
+    page.click("#hide")
+    assert page.text_content("#transcript") == original
+    assert page.is_hidden("#breakdown")
+    page.click("#hide")
+    page.click(".switch")
+    assert page.text_content("#augmented") == adapted
+    page.evaluate("() => { delete navigator.clipboard; delete window.copied }")
+    page.click("#choose")
+    page.click("#choices button:first-child")
+    assert page.is_visible("#sampleResponse")
+    page.click("#clear")
+    assert page.text_content("#augmented") == ""
+    assert page.text_content("#transcript") == ""
+    assert not page.is_checked("#only")
+
+
 def exercise(engine, path, sentence, expected):
     subprocess.run([
         "ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
@@ -70,6 +114,7 @@ def exercise(engine, path, sentence, expected):
         assert page.evaluate("""!last&&!ref&&!capture&&!job&&!taught.size&&
           !localStorage.length&&!sessionStorage.length&&!document.querySelector('#draft').value&&
           !document.querySelector('#transcript').textContent""")
+        check_prompt_controls(page)
         page.set_viewport_size({"width":390,"height":840})
         page.click("#samples button:nth-child(3)")
         assert page.evaluate("document.body.scrollWidth <= 390")

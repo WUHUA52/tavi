@@ -1,68 +1,143 @@
-<!doctype html><html lang="en"><head>
+<!doctype html>
+<html lang="en">
+<head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' data: blob:; style-src 'unsafe-inline'; worker-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' data: blob:; style-src 'unsafe-inline'; font-src data:; worker-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Tavi · Voice lab</title>
+<title>Tavi · Offline voice prompts</title>
 <!--CSS-->
-</head><body>
-<header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14v5M9 9v14M15 4v24M21 10v12M27 13v6"/></svg>Tavi <span class="version">0.2</span></div><div class="tools"><span class="local"><i></i>On device</span><button id="hide" class="soft">Hide scores</button><button class="round soft" id="settings" aria-label="Settings and privacy"><svg viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg></button></div></header>
+</head>
+<body>
 <main>
-<section id="intro">
-<div id="stage"><div class="ring"></div><div id="orb"></div></div>
-<div class="col">
-<div aria-live="polite" aria-atomic="true"><div id="flag" class="lab">English · Offline</div>
-<h1 id="title">Say what’s on your mind</h1>
-<p id="sub">Record a prompt to see how each word shapes the overall tone.</p></div>
-<div id="meter" hidden></div>
-<div class="actions"><button class="primary" id="record"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6"/></svg><span id="label">Record prompt</span></button><button id="cancel" class="soft" hidden>Cancel</button><button id="write" class="soft">Type instead</button></div>
-<div id="hint" role="status"></div>
-</div></section>
-<div id="error" hidden role="alert"></div>
-<div id="start">
-<div class="samples">
-<div class="lab">Try a sample</div>
-<div id="samples"></div></div>
-<div id="legend"></div></div>
-<section id="results" hidden>
-<div id="columns">
-<article id="breakdown" class="card">
-<div class="row"><h2>Message breakdown</h2><button class="link" id="why">How it works</button></div>
-<p class="micro" id="source"></p>
-<div id="scores"></div>
-<div class="row"><div class="micro">Select a bar to see its cues.</div><button id="correct" class="link">Correct tone</button></div>
-<div id="fixes" hidden></div>
-</article>
-<article class="card" id="wordsCard">
-<div class="row"><h2 id="wordTitle">Word scores</h2><button id="edit" class="link">Edit transcript</button></div>
-<div id="transcript" dir="auto"></div>
-<div id="wordView"><div class="row scale"><span>−10 Negative</span><span>0 Neutral</span><span>+10 Positive</span></div>
-<div id="words"></div><div id="explain" class="micro" aria-live="polite"></div>
-<div class="row" id="net"><span>Overall sentiment</span><strong id="polarity"></strong></div></div>
-</article>
-</div>
-<article id="adapt" class="card">
-<div class="row"><h2>Adapted prompt</h2><span class="lab" id="strategy"></span></div><p id="augmented"></p>
-<div class="row"><p class="micro">Paste it into the assistant you use. Nothing is sent from here.</p><button class="link" id="copy">Copy prompt</button></div>
-<div id="sampleResponse" hidden><h3>Scripted reply preview</h3><p id="reply"></p></div>
-</article>
-</section>
-<div class="foot" id="controls"><button id="baseline" class="link">Calibrate voice</button><span>·</span><button class="link" id="about">How it works</button><span id="divider" hidden>·</span><button class="link" id="clear" hidden>Reset session</button></div>
+  <header>
+    <h1 aria-label="Tavi">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <g transform="rotate(35 30 30)" fill="currentColor">
+          <rect x="4" y="14" rx="7.5" width="15" height="32"/>
+          <rect x="22.5" rx="7.5" width="15" height="60"/>
+          <rect x="41" y="9" rx="7.5" width="15" height="42"/>
+        </g>
+      </svg>tavi
+    </h1>
+    <div class="privacy"><strong>Offline</strong> Nothing is sent or saved.</div>
+    <div class="grille" aria-hidden="true"></div>
+    <div class="tools">
+      <button id="choose" class="soft" aria-haspopup="dialog" hidden>
+        <span><small id="sampleNo">Samples</small><b id="sampleTitle"></b></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+      </button>
+      <button class="round soft" id="settings" aria-label="Settings and privacy" title="Settings and privacy">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg>
+      </button>
+    </div>
+  </header>
+  <div id="error" hidden role="alert"></div>
+  <div id="columns">
+    <div id="input">
+      <div class="deck">
+        <button id="record" aria-labelledby="label">
+          <span class="key">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6"/></svg>
+          </span>
+          <span class="caption"><strong id="label">Record prompt</strong><small id="flag">English · 25 s limit</small></span>
+        </button>
+        <div id="meter" hidden aria-hidden="true"></div>
+        <button id="cancel" class="soft" hidden>Cancel</button>
+        <button id="write" class="soft">Type instead</button>
+      </div>
+      <section id="start">
+        <h2>Try a sample</h2>
+        <div id="samples"></div>
+      </section>
+      <section id="recording" hidden aria-live="polite">
+        <h2 id="progress"></h2>
+        <p id="sub"></p>
+      </section>
+      <section id="results" hidden>
+        <div class="row">
+          <h2>Your words</h2>
+          <button id="edit" class="soft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 12-12q1-1 2 0l3 3q1 1 0 2L9 20l-6 1zM14 5l5 5"/></svg><span id="editLabel">Edit text</span></button>
+        </div>
+        <p id="warning" role="status" hidden></p>
+        <div id="transcript" dir="auto"></div>
+        <div id="wordView">
+          <p id="explain" aria-live="polite"></p>
+          <details><summary>Overall sentiment</summary><p id="polarity"></p></details>
+        </div>
+        <button id="copyOriginal" class="soft" hidden>Copy original</button>
+      </section>
+    </div>
+    <section id="breakdown">
+      <div class="row">
+        <h2>Possible signals</h2>
+        <button id="why" aria-label="How signals work" title="How signals work"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.5v.2"/></svg></button>
+      </div>
+      <p id="signalHelp"></p>
+      <div id="scores"></div>
+      <div class="row" id="reading" hidden>
+        <span id="source"></span>
+        <button id="correct" aria-expanded="false" aria-controls="fixes">Correct tone</button>
+      </div>
+      <span class="sr" role="status" id="summary"><span id="lead"></span> <span id="title"></span></span>
+      <div id="fixes" hidden>
+        <p>Choose the tone to use for the suggestion. Your scores stay the same.</p>
+      </div>
+    </section>
+  </div>
+  <section id="adapt" hidden>
+    <div class="draft">
+      <div class="row">
+        <h2>Your prompt</h2>
+        <button class="soft" id="prefs" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg>Response style</button>
+      </div>
+      <div id="augmented" aria-live="polite"></div>
+      <details id="sampleResponse" hidden><summary>Scripted reply preview</summary><p id="reply"></p></details>
+    </div>
+    <div class="actions">
+      <label class="switch"><input id="only" type="checkbox" autocomplete="off"><span aria-hidden="true"></span>Use my original prompt only</label>
+      <button id="copy" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg><span id="copyLabel">Copy prompt</span></button>
+    </div>
+  </section>
+  <footer>
+    <span id="hint" role="status"></span>
+    <div id="controls">
+      <button id="baseline">Calibrate voice</button>
+      <button id="hide">Hide scores</button>
+      <button id="about">How it works</button>
+      <button id="clear" hidden>Reset session</button>
+    </div>
+  </footer>
+  <span class="sr" role="status" id="clipboardStatus"></span>
 </main>
-<dialog id="editor"><div class="row"><h2 id="editorTitle">Type a prompt</h2><button class="close round soft" aria-label="Close editor">✕</button></div>
+<dialog id="picker" aria-labelledby="pickerTitle">
+  <div class="row"><h2 id="pickerTitle">Choose a sample</h2><button class="close round soft" aria-label="Close samples">×</button></div>
+  <p>Choosing a sample replaces your current message.</p>
+  <div id="choices"></div>
+</dialog>
+<dialog id="preferences" aria-labelledby="prefsTitle">
+  <div class="row"><h2 id="prefsTitle">Response style</h2><button class="close round soft" aria-label="Close response style">×</button></div>
+  <p>Choose instructions to append to your words, or use Tavi’s suggestion. Either choice turns off original-only mode.</p>
+  <label>Length<select id="length"><option value="">No preference</option><option value="Keep the answer brief.">Brief</option><option value="Give a detailed answer.">Detailed</option></select></label>
+  <label>Depth<select id="depth"><option value="">No preference</option><option value="Focus on practical next steps.">Practical</option><option value="Explain the key concepts.">Explain why</option></select></label>
+  <label>Structure<select id="structure"><option value="">No preference</option><option value="Use numbered steps.">Steps</option><option value="Use bullet points.">Bullets</option><option value="Use short paragraphs.">Paragraphs</option></select></label>
+  <p id="stylePreview" aria-live="polite"></p>
+  <div class="row"><button id="suggest">Use suggestion</button><button class="primary" id="useStyle">Apply style</button></div>
+</dialog>
+<dialog id="editor" aria-labelledby="editorTitle"><div class="row"><h2 id="editorTitle">Type a prompt</h2><button class="close round soft" aria-label="Close editor">×</button></div>
 <textarea id="draft" placeholder="Enter a message in English…" aria-label="Your message" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" maxlength="4000" data-gramm="false"></textarea>
-<p class="micro" id="editHelp">Changes are analyzed on this device.</p><div class="row end"><button class="primary" id="apply">Analyze message</button></div></dialog>
-<dialog id="info"><div class="row"><h2>Voice lab</h2><button class="close round soft" aria-label="Close settings">✕</button></div>
+<p class="micro" id="editHelp" role="status">Changes are analyzed on this device.</p><div class="row end"><button class="primary" id="apply">Analyze message</button></div></dialog>
+<dialog id="info" aria-labelledby="settingsTitle"><div class="row"><h2 id="settingsTitle">Settings and privacy</h2><button class="close round soft" aria-label="Close settings">×</button></div>
 <label>Stop after a 1.4 second pause <input type="checkbox" autocomplete="off" id="auto" checked></label>
 <label>Show the adapted prompt <input type="checkbox" autocomplete="off" id="preview" checked></label>
 <label>Use calibrated voice cues <input type="checkbox" autocomplete="off" id="blend" checked></label>
 <h3>What you said</h3><p>Whisper tiny.en transcribes speech on this device after each take. Always check the transcript. Fast speech, accents, technical terms and background noise can change what it hears. English is the only supported language here.</p>
-<p>Each recognized word gets −10 to +10 based on an English word list and context rules. Modifiers such as “not” can score zero while changing a nearby word. Unrecognized words default to zero. In a sentence with “but”, the words before it count half. Problem words in a plain question, such as “errors” in “How do I handle errors?”, are treated as topics.</p>
+<p>Select a word for its score. Use the arrow keys to move between words, then press Enter. Each recognized word gets −10 to +10 based on an English word list and context rules. Modifiers such as “not” can score zero while changing a nearby word. Unrecognized words default to zero. In a sentence with “but”, the words before it count half. Problem words in a plain question, such as “errors” in “How do I handle errors?”, are treated as topics.</p>
 <h3>How it sounded</h3><p>Choose Calibrate voice to include changes in your pitch, rhythm and voice quality. Volume alone gets no vote. The mic still uses sound level to tell when you start and stop. Record in the same room at the same distance.</p>
-<h3>What a strength means</h3><p>Each bar shows how much evidence for one signal the message contains, from None through Weak and Moderate to Strong. A request can be urgent and excited at the same time, because the four signals are independent. Open a bar to see its score out of 100 and the words behind it. These are experimental indicators, not probabilities or measurements of your feelings.</p>
+<h3>What the bars mean</h3><p>Each bar shows how much evidence for one signal the message contains, from None through Weak and Moderate to Strong. A request can be urgent and excited at the same time, because the four signals are independent. Open a bar to see its score out of 100 and the words behind it. Strength describes the evidence in the message. It cannot tell you how likely you are to feel something. In a held-out evaluation, the rules matched the intended response style on 46% of prompts (95% interval 39–53%).</p>
 <p>Related phrases add evidence. A calibrated voice can add up to 22 points per bar. Sarcasm, quotations, transcription errors and context can fool the model. Correct tone sets the response style for this take and teaches a voice example for the session if calibrated. The original scores stay visible.</p>
 <h3>Privacy</h3><p>Use your own voice. The mic turns off before recognition starts. Audio is processed in memory, then discarded. The current message, baseline and optional corrections stay in memory until you reset or close this tab. No sign-in, tracker, upload, app history or cloud fallback. Browser permissions, extensions and operating system features are outside Tavi’s control.</p>
-<p>Adaptation changes the prompt locally. No message is sent to an assistant. Sample replies are scripted.</p>
+<p>Your prompt keeps your words intact. Response style lets you replace the suggested instruction. Select “Use my original prompt only” to omit the instruction. Copy writes the displayed text to your clipboard. No message is sent to an assistant. Sample replies are scripted.</p>
 <details><summary>Models, data and licenses</summary><pre><!--NOTICES--></pre></details>
 </dialog>
 <!--BUNDLE-->

@@ -48,7 +48,8 @@ def code(js):
         raise ValueError('Unexpected end of script tag')
     return '<script>\n"use strict";\n'+js+'\n</script>'
 legal='\n\n'.join(p.name+'\n'+read(p) for p in sorted((root/'licenses').glob('*.txt')))
-page=page.replace('<!--CSS-->','<style>'+read(src/'orb.css')+read(src/'style.css')+'</style>')
+css = read(src/'style.css').replace('MANROPE_WOFF2', b64((src/'manrope.woff2').read_bytes()))
+page=page.replace('<!--CSS-->','<style>'+css+'</style>')
 page=page.replace('<!--NOTICES-->',html.escape(legal))
 page=page.replace('<!--BUNDLE-->',block('workerJS',glue+b'\n'+(src/'decode.js').read_bytes())+block('binary',wasm)+block('weights',model.read_bytes())+code('\n'.join(scripts)))
 (dist/'Tavi.html').write_bytes(page.encode('utf-8'))
